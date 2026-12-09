@@ -1,0 +1,133 @@
+.mf-wrap
+{
+    max-width:1180px;
+}
+.mf-header
+{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    margin:24px 0;
+    padding:28px 32px;
+    color:#fff;
+    background:#202b3c;
+    border-radius:12px;
+}
+.mf-header h1
+{
+    margin:8px 0;
+    color:#fff;
+    font-size:30px;
+}
+.mf-header p
+{
+    margin:0;
+    color:#d7deea;
+    font-size:14px;
+}
+.mf-eyebrow
+{
+    color:#a9bddb;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1.3px;
+}
+.mf-version
+{
+    padding:7px 12px;
+    color:#fff;
+    background:rgba(255,255,255,.12);
+    border-radius:20px;
+    font-size:12px;
+}
+.mf-notice
+{
+    margin:20px 0 28px;
+    padding:18px 22px;
+    background:#fff;
+    border:1px solid #dcdcde;
+    border-left:4px solid #2271b1;
+    border-radius:5px;
+}
+.mf-notice p
+{
+    margin-bottom:0;
+}
+.mf-grid
+{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;
+    margin-top:16px;
+}
+.mf-card
+{
+    min-height:150px;
+    padding:20px;
+    background:#fff;
+    border:1px solid #dcdcde;
+    border-radius:8px;
+}
+.mf-card h3
+{
+    margin:14px 0 8px;
+    font-size:16px;
+}
+.mf-card p
+{
+    margin:0;color:#646970;
+    line-height:1.55;
+}
+.mf-card-status
+{
+    display:inline-block;
+    padding:4px 8px;
+    color:#50575e;
+    background:#f0f0f1;
+    border-radius:4px;
+    font-size:11px;
+    font-weight:600;
+}
+.mf-card-done
+{
+    border-top:3px solid #00a32a;
+}
+.mf-card-done .mf-card-status
+{
+    color:#006b1b;
+    background:#edfaef;
+}
+.mf-card-next
+{
+    border-top:3px solid #2271b1;
+}
+.mf-card-next .mf-card-status
+{
+    color:#135e96;
+    background:#edf5fb;
+}
+.mf-footer
+{
+    margin-top:24px;
+    color:#646970;
+    font-size:12px;
+}
+@media(max-width:900px){
+    .mf-grid
+    {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+@media(max-width:600px){
+        .mf-header
+        {
+            align-items:flex-start;
+            flex-direction:column;
+        }
+        .mf-grid
+        {
+            grid-template-columns:1fr;
+        }
+}
+

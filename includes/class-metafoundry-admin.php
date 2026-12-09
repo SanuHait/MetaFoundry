@@ -1,0 +1,1248 @@
+<?php
+/**
+ * MetaFoundry Admin.
+ *
+ * @package MetaFoundry
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class MetaFoundry_Admin {
+
+    /**
+     * Available field types.
+     */
+    private $field_types = array(
+        'text'     => 'Text',
+        'textarea' => 'Textarea',
+        'number'   => 'Number',
+        'email'    => 'Email',
+        'url'      => 'URL',
+        'wysiwyg'  => 'WYSIWYG',
+        'image'    => 'Image',
+        'select'   => 'Select',
+        'checkbox' => 'Checkbox',
+        'radio'    => 'Radio',
+        'link'     => 'Link',
+    );
+
+    /**
+     * Constructor.
+     */
+    public function __construct() {
+
+        add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
+
+        add_action(
+            'admin_enqueue_scripts',
+            array( $this, 'enqueue_assets' )
+        );
+
+        add_action(
+            'admin_post_mf_save_field_group',
+            array( $this, 'save_field_group' )
+        );
+
+        add_action(
+            'admin_post_mf_delete_field_group',
+            array( $this, 'delete_field_group' )
+        );
+    }
+
+    /**
+     * Register admin menu.
+     */
+    public function register_admin_menu() {
+
+        add_menu_page(
+            'MetaFoundry',
+            'MetaFoundry',
+            'manage_options',
+            'metafoundry',
+            array( $this, 'render_dashboard' ),
+            'dashicons-screenoptions',
+            58
+        );
+
+        add_submenu_page(
+            'metafoundry',
+            'Field Groups',
+            'Field Groups',
+            'manage_options',
+            'metafoundry-field-groups',
+            array( $this, 'render_field_groups' )
+        );
+
+        add_submenu_page(
+            'metafoundry',
+            'Add New Field Group',
+            'Add New',
+            'manage_options',
+            'metafoundry-field-group',
+            array( $this, 'render_field_group_editor' )
+        );
+    }
+
+    /**
+     * Load admin CSS and JS.
+     */
+    public function enqueue_assets( $hook ) {
+
+        if ( false === strpos( $hook, 'metafoundry' ) ) {
+            return;
+        }
+
+        wp_enqueue_style(
+            'metafoundry-admin',
+            METAF_URL . 'admin/assets/css/admin.css',
+            array(),
+            METAF_VERSION
+        );
+
+        wp_enqueue_media();
+
+        wp_enqueue_script( 'jquery-ui-sortable' );
+
+        wp_enqueue_script(
+            'metafoundry-field-builder',
+            METAF_URL . 'admin/assets/js/field-builder.js',
+            array( 'jquery', 'jquery-ui-sortable' ),
+            METAF_VERSION,
+            true
+        );
+
+        wp_enqueue_script(
+            'metafoundry-location-rules',
+            METAF_URL . 'admin/assets/js/location-rules.js',
+            array( 'jquery' ),
+            METAF_VERSION,
+            true
+        );
+    }
+
+    /**
+     * Dashboard screen.
+     */
+    public function render_dashboard() {
+
+        $this->check_permissions();
+        ?>
+        <div class="wrap mf-wrap">
+
+            <h1>MetaFoundry</h1>
+
+            <p class="mf-intro">
+                Build and manage reusable custom field groups for WordPress.
+            </p>
+
+            <div class="mf-dashboard-grid">
+
+                <div class="mf-panel">
+                    <h2>Field Groups</h2>
+
+                    <p>
+                        Create field groups and define reusable custom fields.
+                    </p>
+
+                    <a href="<?php echo esc_url( admin_url( 'admin.php?page=metafoundry-field-groups' ) ); ?>"
+                       class="button button-primary">
+                        Manage Field Groups
+                    </a>
+                </div>
+
+                <div class="mf-panel">
+                    <h2>Current Version: 0.2.0</h2>
+
+                    <p>
+                        Field Group Builder with configurable field definitions.
+                        Connecting fields to post edit screens will be added
+                        in a later milestone.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Field groups listing.
+     */
+    public function render_field_groups() {
+
+        $this->check_permissions();
+
+        $groups = get_posts(
+            array(
+                'post_type'      => 'mf_field_group',
+                'post_status'    => array( 'publish', 'draft' ),
+                'posts_per_page' => -1,
+                'orderby'        => 'date',
+                'order'          => 'DESC',
+            )
+        );
+        ?>
+
+        <div class="wrap mf-wrap">
+
+            <h1 class="wp-heading-inline">Field Groups</h1>
+
+            <a href="<?php echo esc_url( admin_url( 'admin.php?page=metafoundry-field-group' ) ); ?>"
+               class="page-title-action">
+                Add New
+            </a>
+
+            <hr class="wp-header-end">
+
+            <?php $this->render_notice(); ?>
+
+            <?php if ( empty( $groups ) ) : ?>
+
+                <div class="mf-empty-state">
+                    <h2>No field groups yet</h2>
+
+                    <p>Create your first field group to get started.</p>
+
+                    <a class="button button-primary"
+                       href="<?php echo esc_url( admin_url( 'admin.php?page=metafoundry-field-group' ) ); ?>">
+                        Create Field Group
+                    </a>
+                </div>
+
+            <?php else : ?>
+
+                <table class="widefat striped mf-groups-table">
+
+                    <thead>
+                        <tr>
+                            <th>Field Group</th>
+                            <th>Fields</th>
+                            <th>Last Modified</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    <?php foreach ( $groups as $group ) : ?>
+
+                        <?php
+                        $fields = get_post_meta(
+                            $group->ID,
+                            '_mf_fields',
+                            true
+                        );
+
+                        $field_count = is_array( $fields )
+                            ? count( $fields )
+                            : 0;
+
+                        $edit_url = add_query_arg(
+                            array(
+                                'page'     => 'metafoundry-field-group',
+                                'group_id' => $group->ID,
+                            ),
+                            admin_url( 'admin.php' )
+                        );
+                        ?>
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    <a href="<?php echo esc_url( $edit_url ); ?>">
+                                        <?php echo esc_html( $group->post_title ); ?>
+                                    </a>
+                                </strong>
+                            </td>
+
+                            <td>
+                                <?php echo esc_html( $field_count ); ?>
+                            </td>
+
+                            <td>
+                                <?php echo esc_html( get_the_modified_date( '', $group ) ); ?>
+                            </td>
+
+                            <td>
+
+                                <a href="<?php echo esc_url( $edit_url ); ?>">
+                                    Edit
+                                </a>
+
+                                |
+
+                                <form method="post"
+                                      action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+                                      class="mf-inline-form"
+                                      onsubmit="return confirm('Delete this field group?');">
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="mf_delete_field_group">
+
+                                    <input type="hidden"
+                                           name="group_id"
+                                           value="<?php echo esc_attr( $group->ID ); ?>">
+
+                                    <?php wp_nonce_field( 'mf_delete_field_group_' . $group->ID ); ?>
+
+                                    <button type="submit" class="button-link-delete">
+                                        Delete
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                    </tbody>
+
+                </table>
+
+            <?php endif; ?>
+
+        </div>
+
+        <?php
+    }
+
+    /**
+     * Field group editor.
+     */
+    public function render_field_group_editor() {
+
+        $this->check_permissions();
+
+        $group_id = isset( $_GET['group_id'] )
+            ? absint( $_GET['group_id'] )
+            : 0;
+
+        $group = $group_id ? get_post( $group_id ) : null;
+
+        if (
+            $group_id &&
+            ( ! $group || 'mf_field_group' !== $group->post_type )
+        ) {
+            wp_die( esc_html__( 'Field group not found.', 'metafoundry' ) );
+        }
+
+        $fields = $group
+            ? get_post_meta( $group_id, '_mf_fields', true )
+            : array();
+
+        $location = $group
+            ? get_post_meta( $group_id, '_mf_location_rules', true )
+            : 'page';
+
+        if ( ! is_string( $location ) || '' === $location ) {
+            $location = 'page';
+        }
+
+        if ( ! is_array( $fields ) ) {
+            $fields = array();
+        }
+
+        $title = $group ? $group->post_title : '';
+        ?>
+
+        <div class="wrap mf-wrap">
+
+            <h1>
+                <?php echo $group ? 'Edit Field Group' : 'Add New Field Group'; ?>
+            </h1>
+
+            <?php $this->render_notice(); ?>
+
+            <form method="post"
+                  action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+                  id="mf-field-group-form">
+
+                <input type="hidden"
+                       name="action"
+                       value="mf_save_field_group">
+
+                <input type="hidden"
+                       name="group_id"
+                       value="<?php echo esc_attr( $group_id ); ?>">
+
+                <?php wp_nonce_field( 'mf_save_field_group' ); ?>
+
+                <div class="mf-editor-header">
+
+                    <input type="text"
+                           id="mf-group-title"
+                           name="group_title"
+                           class="mf-title-input"
+                           value="<?php echo esc_attr( $title ); ?>"
+                           placeholder="Enter field group title"
+                           required>
+
+                    <button type="submit"
+                            class="button button-primary button-large">
+                        Save Field Group
+                    </button>
+
+                </div>
+
+
+                <div class="mf-panel" style="margin-bottom: 20px;">
+
+                    <h2>Location Rules</h2>
+
+                    <p>
+                        Choose where this field group should appear.
+                    </p>
+
+                    <table class="form-table">
+
+                        <tr>
+                            <th>
+                                <label for="mf-location">Show this field group on</label>
+                            </th>
+
+                            <td>
+                                <?php $this->render_location_rules( $group_id ); ?>
+
+                                <p class="description">
+                                    The field group will appear when editing the selected content type.
+                                </p>
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </div>
+
+
+                <div class="mf-panel mf-fields-panel">
+
+                    <div class="mf-panel-heading">
+
+                        <div>
+                            <h2>Fields</h2>
+                            <p>Add fields and drag them to change their order.</p>
+                        </div>
+
+                        <button type="button"
+                                class="button button-secondary"
+                                id="mf-add-field">
+                            + Add Field
+                        </button>
+
+                    </div>
+
+                    <div id="mf-fields-list">
+
+                        <?php
+                        foreach ( $fields as $index => $field ) {
+                            $this->render_field_row( $index, $field );
+                        }
+                        ?>
+
+                    </div>
+
+                    <p class="mf-no-fields"
+                       <?php echo empty( $fields ) ? '' : 'hidden'; ?>>
+                        No fields added yet. Click Add Field to get started.
+                    </p>
+
+                </div>
+
+                <div class="mf-editor-footer">
+
+                    <a class="button button-secondary"
+                       href="<?php echo esc_url( admin_url( 'admin.php?page=metafoundry-field-groups' ) ); ?>">
+                        Back to Field Groups
+                    </a>
+
+                    <button type="submit"
+                            class="button button-primary button-large">
+                        Save Field Group
+                    </button>
+
+                </div>
+
+            </form>
+
+            <script type="text/template" id="mf-field-row-template">
+                <?php
+                $this->render_field_row(
+                    '__INDEX__',
+                    array(),
+                    true
+                );
+                ?>
+            </script>
+
+        </div>
+
+        <?php
+    }
+
+    /**
+     * Render one field row.
+     */
+    private function render_field_row( $index, $field = array(), $template = false ) {
+
+        $defaults = array(
+            'label'        => '',
+            'name'         => '',
+            'type'         => 'text',
+            'instructions' => '',
+            'required'     => 0,
+            'choices'      => '',
+        );
+
+        $field = wp_parse_args( $field, $defaults );
+
+        $prefix = 'fields[' . $index . ']';
+        ?>
+
+        <div class="mf-field-row">
+
+            <div class="mf-field-row-top">
+
+                <span class="mf-drag-handle">
+                    <span class="dashicons dashicons-move"></span>
+                </span>
+
+                <strong class="mf-field-row-title">
+                    <?php echo esc_html( $field['label'] ?: 'New Field' ); ?>
+                </strong>
+
+                <button type="button" class="button-link-delete mf-remove-field">
+                    Remove
+                </button>
+
+            </div>
+
+            <div class="mf-field-row-content">
+
+                <div class="mf-field-grid">
+
+                    <p>
+                        <label>Field Label</label>
+
+                        <input type="text"
+                               class="widefat mf-field-label"
+                               name="<?php echo esc_attr( $prefix . '[label]' ); ?>"
+                               value="<?php echo esc_attr( $field['label'] ); ?>"
+                               placeholder="e.g. Hero Heading"
+                               required>
+                    </p>
+
+                    <p>
+                        <label>Field Name</label>
+
+                        <input type="text"
+                               class="widefat mf-field-name"
+                               name="<?php echo esc_attr( $prefix . '[name]' ); ?>"
+                               value="<?php echo esc_attr( $field['name'] ); ?>"
+                               placeholder="hero_heading"
+                               required>
+                    </p>
+
+                    <p>
+                        <label>Field Type</label>
+
+                        <select class="widefat mf-field-type"
+                                name="<?php echo esc_attr( $prefix . '[type]' ); ?>">
+
+                            <?php foreach ( $this->field_types as $type => $label ) : ?>
+
+                                <option value="<?php echo esc_attr( $type ); ?>"
+                                    <?php selected( $field['type'], $type ); ?>>
+                                    <?php echo esc_html( $label ); ?>
+                                </option>
+
+                            <?php endforeach; ?>
+
+                        </select>
+                    </p>
+
+                    <p class="mf-required-control">
+
+                        <label>
+                            <input type="checkbox"
+                                   name="<?php echo esc_attr( $prefix . '[required]' ); ?>"
+                                   value="1"
+                                   <?php checked( ! empty( $field['required'] ) ); ?>>
+
+                            Required field
+                        </label>
+
+                    </p>
+
+                    <p class="mf-full-width">
+
+                        <label>Instructions</label>
+
+                        <textarea class="widefat"
+                                  rows="2"
+                                  name="<?php echo esc_attr( $prefix . '[instructions]' ); ?>"
+                                  placeholder="Optional help text for editors"><?php echo esc_textarea( $field['instructions'] ); ?></textarea>
+
+                    </p>
+
+                    <p class="mf-full-width mf-choices-wrap"
+                       <?php echo in_array( $field['type'], array( 'select', 'checkbox', 'radio' ), true ) ? '' : 'hidden'; ?>>
+
+                        <label>Choices (one per line)</label>
+
+                        <textarea class="widefat"
+                                  rows="3"
+                                  name="<?php echo esc_attr( $prefix . '[choices]' ); ?>"
+                                  placeholder="red : Red&#10;blue : Blue"><?php echo esc_textarea( $field['choices'] ); ?></textarea>
+
+                        <span class="description">
+                            Use the format value : Label, one choice per line.
+                        </span>
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <?php
+    }
+
+    /**
+     * Save field group.
+     */
+    
+    public function save_field_group() {
+
+        $this->check_permissions();
+
+        check_admin_referer( 'mf_save_field_group' );
+
+        $group_id = isset( $_POST['group_id'] )
+            ? absint( $_POST['group_id'] )
+            : 0;
+
+        $title = isset( $_POST['group_title'] )
+            ? sanitize_text_field( wp_unslash( $_POST['group_title'] ) )
+            : '';
+
+        if ( empty( $title ) ) {
+            wp_die( 'Please enter a field group title.' );
+        }
+
+        // Ensure the field group post type is registered.
+        if ( ! post_type_exists( 'mf_field_group' ) ) {
+            wp_die( 'MetaFoundry field group storage is not registered.' );
+        }
+
+        // Prepare the post data.
+        $post_data = array(
+            'post_type'   => 'mf_field_group',
+            'post_status' => 'publish',
+            'post_title'  => $title,
+        );
+
+        // Update existing group or create a new one.
+        if ( $group_id ) {
+
+            $existing = get_post( $group_id );
+
+            if (
+                ! $existing ||
+                'mf_field_group' !== $existing->post_type
+            ) {
+                wp_die( 'The field group you are trying to update does not exist.' );
+            }
+
+            $post_data['ID'] = $group_id;
+        }
+
+        $saved_id = wp_insert_post( $post_data, true );
+
+        if ( is_wp_error( $saved_id ) ) {
+            wp_die( esc_html( $saved_id->get_error_message() ) );
+        }
+
+        // Verify that WordPress saved the field group.
+        $saved_group = get_post( $saved_id );
+
+        if (
+            ! $saved_group ||
+            'mf_field_group' !== $saved_group->post_type
+        ) {
+            wp_die(
+                'Field group could not be retrieved after saving. Group ID: ' .
+                absint( $saved_id )
+            );
+        }
+
+        // Collect submitted fields.
+        $raw_fields = isset( $_POST['fields'] )
+            ? wp_unslash( $_POST['fields'] )
+            : array();
+
+        $clean_fields = array();
+        $used_names   = array();
+
+        if ( is_array( $raw_fields ) ) {
+
+            foreach ( $raw_fields as $raw_field ) {
+
+                if ( ! is_array( $raw_field ) ) {
+                    continue;
+                }
+
+                $label = isset( $raw_field['label'] )
+                    ? sanitize_text_field( $raw_field['label'] )
+                    : '';
+
+                $name = isset( $raw_field['name'] )
+                    ? sanitize_key( $raw_field['name'] )
+                    : '';
+
+                $type = isset( $raw_field['type'] )
+                    ? sanitize_key( $raw_field['type'] )
+                    : 'text';
+
+                if ( ! isset( $this->field_types[ $type ] ) ) {
+                    continue;
+                }
+
+                if ( '' === $name ) {
+                    $name = sanitize_key(
+                        str_replace( ' ', '_', strtolower( $label ) )
+                    );
+                }
+
+                if ( '' === $name && '' === $label ) {
+                    continue;
+                }
+
+                if ( '' === $label ) {
+                    $label = ucwords( str_replace( '_', ' ', $name ) );
+                }
+
+                // Ensure field names are unique within this group.
+                $base_name = $name;
+                $suffix    = 2;
+
+                while ( in_array( $name, $used_names, true ) ) {
+                    $name = $base_name . '_' . $suffix;
+                    $suffix++;
+                }
+
+                $used_names[] = $name;
+
+                $clean_fields[] = array(
+                    'id' => 'mf_' . strtolower(
+                        wp_generate_password( 8, false, false )
+                    ),
+
+                    'label'        => $label,
+                    'name'         => $name,
+                    'type'         => $type,
+
+                    'instructions' => isset( $raw_field['instructions'] )
+                        ? sanitize_textarea_field( $raw_field['instructions'] )
+                        : '',
+
+                    'required' => isset( $raw_field['required'] )
+                        && '1' === (string) $raw_field['required']
+                        ? 1
+                        : 0,
+
+                    'choices' => isset( $raw_field['choices'] )
+                        ? sanitize_textarea_field( $raw_field['choices'] )
+                        : '',
+                );
+            }
+        }
+
+        // Save the configured fields for this field group.
+        update_post_meta(
+            $saved_id,
+            '_mf_fields',
+            $clean_fields
+        );
+
+        /**
+         * Save advanced location rules.
+         */
+        $raw_location_rules = isset( $_POST['mf_location_rules'] )
+            && is_array( $_POST['mf_location_rules'] )
+            ? wp_unslash( $_POST['mf_location_rules'] )
+            : array();
+
+        $clean_location_rules = array(
+            'groups' => array(),
+        );
+
+        $allowed_params = array(
+            'post_type',
+            'post_id',
+            'page_template',
+            'taxonomy_term',
+        );
+
+        $allowed_operators = array(
+            '==',
+            '!=',
+        );
+
+        if (
+            isset( $raw_location_rules['groups'] ) &&
+            is_array( $raw_location_rules['groups'] )
+        ) {
+
+            foreach ( $raw_location_rules['groups'] as $raw_group ) {
+
+                if ( ! is_array( $raw_group ) ) {
+                    continue;
+                }
+
+                $relation = isset( $raw_group['relation'] )
+                    ? strtoupper( sanitize_text_field( $raw_group['relation'] ) )
+                    : 'AND';
+
+                if ( ! in_array( $relation, array( 'AND', 'OR' ), true ) ) {
+                    $relation = 'AND';
+                }
+
+                $clean_group = array(
+                    'relation' => $relation,
+                    'rules'    => array(),
+                );
+
+                if ( empty( $raw_group['rules'] ) || ! is_array( $raw_group['rules'] ) ) {
+                    continue;
+                }
+
+                foreach ( $raw_group['rules'] as $raw_rule ) {
+
+                    if ( ! is_array( $raw_rule ) ) {
+                        continue;
+                    }
+
+                    $param = isset( $raw_rule['param'] )
+                        ? sanitize_key( $raw_rule['param'] )
+                        : '';
+
+                    $operator = isset( $raw_rule['operator'] )
+                        ? sanitize_text_field( $raw_rule['operator'] )
+                        : '==';
+
+                    $value = isset( $raw_rule['value'] )
+                        ? sanitize_text_field( $raw_rule['value'] )
+                        : '';
+
+                    if (
+                        ! in_array( $param, $allowed_params, true ) ||
+                        ! in_array( $operator, $allowed_operators, true ) ||
+                        '' === $value
+                    ) {
+                        continue;
+                    }
+
+                    $clean_rule = array(
+                        'param'    => $param,
+                        'operator' => $operator,
+                        'value'    => $value,
+                    );
+
+                    if ( 'post_type' === $param ) {
+
+                        if ( ! post_type_exists( $value ) ) {
+                            continue;
+                        }
+
+                    } elseif ( 'post_id' === $param ) {
+
+                        $value = absint( $value );
+
+                        if ( ! $value || ! get_post( $value ) ) {
+                            continue;
+                        }
+
+                        $clean_rule['value'] = (string) $value;
+
+                    } elseif ( 'page_template' === $param ) {
+
+                        if ( 'default' !== $value && ! array_key_exists( $value, wp_get_theme()->get_page_templates() ) ) {
+                            continue;
+                        }
+
+                    } elseif ( 'taxonomy_term' === $param ) {
+
+                        $taxonomy = isset( $raw_rule['taxonomy'] )
+                            ? sanitize_key( $raw_rule['taxonomy'] )
+                            : '';
+
+                        $term_id = absint( $value );
+
+                        if (
+                            ! taxonomy_exists( $taxonomy ) ||
+                            ! $term_id ||
+                            ! term_exists( $term_id, $taxonomy )
+                        ) {
+                            continue;
+                        }
+
+                        $clean_rule['value']    = (string) $term_id;
+                        $clean_rule['taxonomy'] = $taxonomy;
+                    }
+
+                    $clean_group['rules'][] = $clean_rule;
+                }
+
+                if ( ! empty( $clean_group['rules'] ) ) {
+                    $clean_location_rules['groups'][] = $clean_group;
+                }
+            }
+        }
+
+        // Save the new location rules.
+        update_post_meta(
+            $saved_id,
+            '_mf_location_rules',
+            $clean_location_rules
+        );
+
+
+        // Verify the saved ID and redirect.
+        $redirect_url = add_query_arg(
+            array(
+                'page'     => 'metafoundry-field-group',
+                'group_id' => $saved_id,
+                'mf_notice' => 'saved',
+            ),
+            admin_url( 'admin.php' )
+        );
+
+        wp_safe_redirect( $redirect_url );
+        exit;
+    }
+
+
+    /**
+     * Delete field group.
+     */
+    public function delete_field_group() {
+
+        $this->check_permissions();
+
+        $group_id = isset( $_POST['group_id'] )
+            ? absint( $_POST['group_id'] )
+            : 0;
+
+        check_admin_referer( 'mf_delete_field_group_' . $group_id );
+
+        $group = get_post( $group_id );
+
+        if ( $group && 'mf_field_group' === $group->post_type ) {
+            wp_delete_post( $group_id, true );
+        }
+
+        wp_safe_redirect(
+            add_query_arg(
+                array(
+                    'page'      => 'metafoundry-field-groups',
+                    'mf_notice' => 'deleted',
+                ),
+                admin_url( 'admin.php' )
+            )
+        );
+
+        exit;
+    }
+
+    /**
+     * Render admin notices.
+     */
+    private function render_notice() {
+
+        $notice = isset( $_GET['mf_notice'] )
+            ? sanitize_key( wp_unslash( $_GET['mf_notice'] ) )
+            : '';
+
+        $messages = array(
+            'saved'   => 'Field group saved successfully.',
+            'deleted' => 'Field group deleted successfully.',
+        );
+
+        if ( isset( $messages[ $notice ] ) ) {
+
+            echo '<div class="notice notice-success is-dismissible"><p>';
+
+            echo esc_html( $messages[ $notice ] );
+
+            echo '</p></div>';
+        }
+    }
+
+    /**
+     * Check permissions.
+     */
+    private function check_permissions() {
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'You do not have permission to access this page.', 'metafoundry' ) );
+        }
+    }
+/**
+ * Render the advanced location rules interface.
+ *
+ * @param int $group_id Field group ID.
+ */
+    private function render_location_rules( $group_id ) {
+
+    $configuration = get_post_meta(
+        $group_id,
+        '_mf_location_rules',
+        true
+    );
+
+    // Convert legacy location metadata when necessary.
+    if ( empty( $configuration ) && class_exists( 'MetaFoundry_Location_Rules' ) ) {
+        $configuration = MetaFoundry_Location_Rules::migrate_legacy_location(
+            $group_id
+        );
+    }
+
+    if (
+        ! is_array( $configuration ) ||
+        empty( $configuration['groups'] )
+    ) {
+        $legacy = get_post_meta( $group_id, '_mf_location', true );
+
+        $configuration = array(
+            'groups' => array(
+                array(
+                    'relation' => 'AND',
+                    'rules' => array(
+                        array(
+                            'param'    => 'post_type',
+                            'operator' => '==',
+                            'value'    => $legacy ? $legacy : 'page',
+                        ),
+                    ),
+                ),
+            ),
+        );
+    }
+
+    $post_types = get_post_types(
+        array( 'show_ui' => true ),
+        'objects'
+    );
+
+    $templates = wp_get_theme()->get_page_templates();
+
+    $taxonomies = get_taxonomies(
+        array( 'public' => true ),
+        'objects'
+    );
+
+    ?>
+    <div class="mf-panel mf-location-panel">
+
+        <h2><?php esc_html_e( 'Location Rules', 'metafoundry' ); ?></h2>
+
+        <p class="description">
+            Choose where this field group should appear.
+            Rules inside a group use AND or OR. Separate groups use OR.
+        </p>
+
+        <div id="mf-location-groups">
+
+            <?php foreach ( $configuration['groups'] as $group_index => $rule_group ) : ?>
+
+                <div class="mf-location-group">
+
+                    <div class="mf-location-group-header">
+
+                        <strong>
+                            <?php
+                            echo esc_html(
+                                sprintf(
+                                    __( 'Rule Group %d', 'metafoundry' ),
+                                    $group_index + 1
+                                )
+                            );
+                            ?>
+                        </strong>
+
+                        <label>
+                            <?php esc_html_e( 'Match', 'metafoundry' ); ?>
+
+                            <select
+                                name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][relation]"
+                                class="mf-location-relation"
+                            >
+                                <option value="AND" <?php selected( $rule_group['relation'] ?? 'AND', 'AND' ); ?>>
+                                    AND
+                                </option>
+
+                                <option value="OR" <?php selected( $rule_group['relation'] ?? 'AND', 'OR' ); ?>>
+                                    OR
+                                </option>
+                            </select>
+                        </label>
+
+                        <button type="button" class="button-link-delete mf-remove-rule-group">
+                            <?php esc_html_e( 'Remove Group', 'metafoundry' ); ?>
+                        </button>
+
+                    </div>
+
+                    <div class="mf-location-rules">
+
+                        <?php foreach ( ( $rule_group['rules'] ?? array() ) as $rule_index => $rule ) : ?>
+
+                            <?php
+                            $param = $rule['param'] ?? 'post_type';
+                            $operator = $rule['operator'] ?? '==';
+                            $value = $rule['value'] ?? '';
+                            ?>
+
+                            <div class="mf-location-rule">
+
+                                <select
+                                    class="mf-location-param"
+                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][param]"
+                                >
+                                    <option value="post_type" <?php selected( $param, 'post_type' ); ?>>
+                                        Post Type
+                                    </option>
+
+                                    <option value="post_id" <?php selected( $param, 'post_id' ); ?>>
+                                        Specific Post / Page / Product ID
+                                    </option>
+
+                                    <option value="page_template" <?php selected( $param, 'page_template' ); ?>>
+                                        Page Template
+                                    </option>
+
+                                    <option value="taxonomy_term" <?php selected( $param, 'taxonomy_term' ); ?>>
+                                        Taxonomy Term
+                                    </option>
+                                </select>
+
+                                <select
+                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][operator]"
+                                >
+                                    <option value="==" <?php selected( $operator, '==' ); ?>>
+                                        is equal to
+                                    </option>
+
+                                    <option value="!=" <?php selected( $operator, '!=' ); ?>>
+                                        is not equal to
+                                    </option>
+                                </select>
+
+                                <select
+                                    class="mf-location-value mf-location-post-type"
+                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                    <?php echo 'post_type' !== $param ? 'hidden' : ''; ?>
+                                >
+                                    <?php foreach ( $post_types as $post_type_object ) : ?>
+                                        <option
+                                            value="<?php echo esc_attr( $post_type_object->name ); ?>"
+                                            <?php selected( $value, $post_type_object->name ); ?>
+                                        >
+                                            <?php echo esc_html( $post_type_object->labels->singular_name ); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+
+                                <input
+                                    type="number"
+                                    min="1"
+                                    class="mf-location-value mf-location-post-id"
+                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                    value="<?php echo 'post_id' === $param ? esc_attr( $value ) : ''; ?>"
+                                    placeholder="Enter content ID"
+                                    <?php echo 'post_id' !== $param ? 'hidden' : ''; ?>
+                                >
+
+                                <select
+                                    class="mf-location-value mf-location-template"
+                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                    <?php echo 'page_template' !== $param ? 'hidden' : ''; ?>
+                                >
+                                    <option value="default" <?php selected( $value, 'default' ); ?>>
+                                        Default Template
+                                    </option>
+
+                                    <?php foreach ( $templates as $template_file => $template_name ) : ?>
+                                        <option
+                                            value="<?php echo esc_attr( $template_file ); ?>"
+                                            <?php selected( $value, $template_file ); ?>
+                                        >
+                                            <?php echo esc_html( $template_name ); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+
+                                <div
+                                    class="mf-location-taxonomy-fields"
+                                    <?php echo 'taxonomy_term' !== $param ? 'hidden' : ''; ?>
+                                >
+
+                                    <select
+                                        name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][taxonomy]"
+                                        class="mf-location-taxonomy"
+                                    >
+                                        <?php foreach ( $taxonomies as $taxonomy ) : ?>
+                                            <option
+                                                value="<?php echo esc_attr( $taxonomy->name ); ?>"
+                                                <?php selected( $rule['taxonomy'] ?? '', $taxonomy->name ); ?>
+                                            >
+                                                <?php echo esc_html( $taxonomy->labels->singular_name ); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                        value="<?php echo 'taxonomy_term' === $param ? esc_attr( $value ) : ''; ?>"
+                                        placeholder="Term ID"
+                                    >
+
+                                </div>
+
+                                <button type="button" class="button-link-delete mf-remove-location-rule">
+                                    Remove
+                                </button>
+
+                            </div>
+
+                        <?php endforeach; ?>
+
+                    </div>
+
+                    <button type="button" class="button mf-add-location-rule">
+                        + Add Rule
+                    </button>
+
+                </div>
+
+            <?php endforeach; ?>
+
+        </div>
+
+        <button type="button" class="button button-secondary" id="mf-add-location-group">
+            + Add Rule Group
+        </button>
+
+    </div>
+    <?php
+}
+
+}
