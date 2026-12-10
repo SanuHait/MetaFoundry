@@ -9,35 +9,7 @@ jQuery(function ($) {
     }
 
     /**
-     * Reindex field names after adding, removing or sorting.
-     */
-    function reindexRows() {
-        $list.find('.mf-field-row').each(function (index) {
-            $(this).find('[name]').each(function () {
-                const name = $(this).attr('name');
-
-                if (name) {
-                    $(this).attr(
-                        'name',
-                        name.replace(/fields\[[^\]]+\]/, 'fields[' + index + ']')
-                    );
-                }
-            });
-        });
-    }
-
-    /**
-     * Update empty state.
-     */
-    function updateEmptyState() {
-        $('.mf-no-fields').prop(
-            'hidden',
-            $list.find('.mf-field-row').length > 0
-        );
-    }
-
-    /**
-     * Generate field name from label.
+     * Generate a field name from its label.
      */
     function makeFieldName(value) {
         return String(value || '')
@@ -49,48 +21,165 @@ jQuery(function ($) {
     }
 
     /**
-     * Update row heading.
+     * Update the field row title.
      */
     function updateRowTitle($row) {
-        const label = $.trim($row.find('.mf-field-label').val());
+        const label = $.trim(
+            $row.children('.mf-field-row-content')
+                .children('.mf-field-grid')
+                .find('.mf-field-label')
+                .first()
+                .val() || ''
+        );
 
-        $row.find('.mf-field-row-title').text(label || 'New Field');
+        $row.children('.mf-field-row-top')
+            .find('.mf-field-row-title')
+            .text(label || 'New Field');
     }
 
     /**
-     * Add field.
+     * Replace the index belonging to one field collection.
      */
-    $('#mf-add-field').on('click', function () {
-        const index = $list.find('.mf-field-row').length;
+    function replaceCollectionIndex(name, prefix, index) {
+        const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = new RegExp('^' + escapedPrefix + '\\[\\d+\\]');
 
-        const rowHtml = template.replace(/__INDEX__/g, index);
+        return name.replace(pattern, prefix + '[' + index + ']');
+    }
+
+    /**
+     * Reindex a field collection recursively.
+     */
+    function reindexCollection($container) {
+        const prefix = $container.attr('data-prefix');
+
+        if (!prefix) {
+            return;
+        }
+
+        $container.children('.mf-field-row').each(function (index) {
+            const $row = $(this);
+
+            // Update this row and all its descendant input names.
+            $row.find('[name]').addBack('[name]').each(function () {
+                const currentName = $(this).attr('name');
+
+                if (currentName) {
+                    $(this).attr(
+                        'name',
+                        replaceCollectionIndex(currentName, prefix, index)
+                    );
+                }
+            });
+
+            // Update the nested collection prefix after this row is reindexed.
+            const $subFields = $row.children('.mf-field-row-content')
+                .children('.mf-sub-fields-wrap')
+                .children('.mf-sub-fields-list');
+
+            if ($subFields.length) {
+                const labelName = $row.children('.mf-field-row-content')
+                    .children('.mf-field-grid')
+                    .find('.mf-field-label')
+                    .first()
+                    .attr('name');
+
+                if (labelName) {
+                    $subFields.attr(
+                        'data-prefix',
+                        labelName.replace(/\[label\]$/, '[sub_fields]')
+                    );
+
+                    reindexCollection($subFields);
+                }
+            }
+        });
+    }
+
+    /**
+     * Update empty states for all collections.
+     */
+    function updateEmptyStates() {
+        $('.mf-fields-list, .mf-sub-fields-list').each(function () {
+            const $container = $(this);
+            const hasRows = $container.children('.mf-field-row').length > 0;
+
+            if ($container.is('#mf-fields-list')) {
+                $('.mf-no-fields').prop('hidden', hasRows);
+            } else {
+                $container
+                    .siblings('.mf-empty-subfields')
+                    .prop('hidden', hasRows);
+            }
+        });
+    }
+
+    /**
+     * Add a field to a collection.
+     */
+    function addField($container, rowTemplate) {
+        if (!rowTemplate) {
+            return;
+        }
+
+        const depth = parseInt($container.attr('data-depth'), 10) || 0;
+        const index = $container.children('.mf-field-row').length;
+
+        const token = '__INDEX_' + depth + '__';
+
+        const rowHtml = rowTemplate.replace(
+            new RegExp(token, 'g'),
+            index
+        );
 
         const $row = $(rowHtml);
 
-        $list.append($row);
+        $container.append($row);
 
-        updateEmptyState();
+        reindexCollection($container);
+        updateEmptyStates();
 
-        $row.find('.mf-field-label').trigger('focus');
+        $row.find('> .mf-field-row-content > .mf-field-grid > p:first-child .mf-field-label')
+            .trigger('focus');
+    }
+
+    /**
+     * Add top-level field.
+     */
+    $('#mf-add-field').on('click', function () {
+        addField($list, template);
+    });
+
+    /**
+     * Add repeater subfield.
+     */
+    $(document).on('click', '.mf-add-subfield', function () {
+        const $wrap = $(this).closest('.mf-sub-fields-wrap');
+        const $container = $wrap.children('.mf-sub-fields-list');
+        const rowTemplate = $wrap.children('.mf-subfield-template').html();
+
+        addField($container, rowTemplate);
     });
 
     /**
      * Remove field.
      */
-    $list.on('click', '.mf-remove-field', function () {
-        $(this).closest('.mf-field-row').remove();
+    $(document).on('click', '.mf-remove-field', function () {
+        const $row = $(this).closest('.mf-field-row');
+        const $container = $row.parent();
 
-        reindexRows();
-        updateEmptyState();
+        $row.remove();
+
+        reindexCollection($container);
+        updateEmptyStates();
     });
 
     /**
-     * Automatically generate field name.
+     * Automatically generate field names.
      */
-    $list.on('input', '.mf-field-label', function () {
+    $(document).on('input', '.mf-field-label', function () {
         const $row = $(this).closest('.mf-field-row');
-
-        const $name = $row.find('.mf-field-name');
+        const $name = $row.find('> .mf-field-row-content > .mf-field-grid > p:nth-child(2) .mf-field-name');
 
         if (!$name.data('manually-edited')) {
             $name.val(makeFieldName($(this).val()));
@@ -102,16 +191,16 @@ jQuery(function ($) {
     /**
      * Mark manually edited field names.
      */
-    $list.on('input', '.mf-field-name', function () {
+    $(document).on('input', '.mf-field-name', function () {
         $(this).data('manually-edited', true);
-
         this.value = makeFieldName(this.value);
     });
 
     /**
-     * Show choices configuration for relevant field types.
+     * Show or hide field-specific settings.
      */
-    $list.on('change', '.mf-field-type', function () {
+    $(document).on('change', '.mf-field-type', function () {
+        const $row = $(this).closest('.mf-field-row');
         const type = $(this).val();
 
         const showChoices = [
@@ -120,30 +209,57 @@ jQuery(function ($) {
             'radio'
         ].includes(type);
 
-        $(this)
-            .closest('.mf-field-row')
-            .find('.mf-choices-wrap')
+        const isRepeater = type === 'repeater';
+        const isImage = type === 'image';
+
+        $row.find('> .mf-field-row-content > .mf-field-grid > .mf-choices-wrap')
             .prop('hidden', !showChoices);
+
+        $row.find('> .mf-field-row-content > .mf-field-grid > .mf-image-settings')
+            .prop('hidden', !isImage);
+
+        $row.find('> .mf-field-row-content > .mf-sub-fields-wrap')
+            .prop('hidden', !isRepeater);
     });
 
     /**
      * Drag and drop sorting.
      */
-    if ($.fn.sortable) {
-        $list.sortable({
+    function enableSorting($container) {
+        if (!$.fn.sortable || $container.data('sortable-enabled')) {
+            return;
+        }
+
+        $container.sortable({
             handle: '.mf-drag-handle',
             axis: 'y',
+            items: '> .mf-field-row',
             placeholder: 'mf-sort-placeholder',
-            update: reindexRows
+
+            update: function () {
+                reindexCollection($container);
+            }
+        });
+
+        $container.data('sortable-enabled', true);
+    }
+
+    /**
+     * Enable sorting for existing and newly created nested collections.
+     */
+    function enableAllSorting() {
+        $('.mf-fields-list, .mf-sub-fields-list').each(function () {
+            enableSorting($(this));
         });
     }
 
     /**
-     * Ensure correct indexes before submission.
+     * Reindex all fields before saving.
      */
     $('#mf-field-group-form').on('submit', function () {
-        reindexRows();
+        reindexCollection($list);
     });
 
-    updateEmptyState();
+    enableAllSorting();
+    updateEmptyStates();
 });

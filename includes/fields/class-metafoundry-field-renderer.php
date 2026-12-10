@@ -1,0 +1,318 @@
+<?php
+/**
+ * MetaFoundry Field Renderer.
+ *
+ * Handles rendering of individual field types.
+ *
+ * @package MetaFoundry
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class MetaFoundry_Field_Renderer {
+
+    /**
+     * Render a field.
+     *
+     * @param array  $field      Field configuration.
+     * @param mixed  $value      Saved field value.
+     * @param int    $post_id    Current post ID.
+     * @param string $input_name Input name.
+     * @param string $input_id   Input ID.
+     */
+    public static function render( $field, $value, $post_id, $input_name, $input_id ) {
+
+        $name = isset( $field['name'] )
+            ? sanitize_key( $field['name'] )
+            : '';
+
+        $type = isset( $field['type'] )
+            ? sanitize_key( $field['type'] )
+            : 'text';
+
+        $label = isset( $field['label'] )
+            ? $field['label']
+            : $name;
+
+        $instructions = isset( $field['instructions'] )
+            ? $field['instructions']
+            : '';
+
+        $required = ! empty( $field['required'] );
+
+        // Delegate repeater fields to the dedicated repeater class.
+        if ( 'repeater' === $type ) {
+
+            MetaFoundry_Repeater::render(
+                $field,
+                $value,
+                $post_id,
+                $input_name,
+                $input_id
+            );
+
+            return;
+        }
+
+        // Parse field choices.
+        $choices = array();
+
+        if ( ! empty( $field['choices'] ) ) {
+
+            $lines = explode( "\n", $field['choices'] );
+
+            foreach ( $lines as $line ) {
+
+                $line = trim( $line );
+
+                if ( '' === $line ) {
+                    continue;
+                }
+
+                $parts = explode( ':', $line, 2 );
+
+                $choice_value = trim( $parts[0] );
+
+                $choice_label = isset( $parts[1] )
+                    ? trim( $parts[1] )
+                    : $choice_value;
+
+                if ( '' !== $choice_value ) {
+                    $choices[ $choice_value ] = $choice_label;
+                }
+            }
+        }
+
+        echo '<div class="mf-editor-field" style="margin-bottom:20px;">';
+
+        echo '<label for="' . esc_attr( $input_id ) . '" style="display:block;font-weight:600;margin-bottom:7px;">';
+
+        echo esc_html( $label );
+
+        if ( $required ) {
+            echo ' <span style="color:#d63638;">*</span>';
+        }
+
+        echo '</label>';
+
+        switch ( $type ) {
+
+            case 'textarea':
+
+                printf(
+                    '<textarea id="%1$s" name="%2$s" class="widefat" rows="4" %3$s>%4$s</textarea>',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    $required ? 'required' : '',
+                    esc_textarea( is_scalar( $value ) ? (string) $value : '' )
+                );
+
+                break;
+
+            case 'number':
+
+                printf(
+                    '<input type="number" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    esc_attr( is_scalar( $value ) ? $value : '' ),
+                    $required ? 'required' : ''
+                );
+
+                break;
+
+            case 'email':
+
+                printf(
+                    '<input type="email" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    esc_attr( is_scalar( $value ) ? $value : '' ),
+                    $required ? 'required' : ''
+                );
+
+                break;
+
+            case 'url':
+
+                printf(
+                    '<input type="url" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    esc_attr( is_scalar( $value ) ? $value : '' ),
+                    $required ? 'required' : ''
+                );
+
+                break;
+
+            case 'wysiwyg':
+
+                // Repeater templates must use a plain textarea.
+                // TinyMCE will be initialized after the row is inserted.
+                if ( false !== strpos( $input_id, '__MF_INDEX_' ) ) {
+
+                    printf(
+                        '<textarea id="%1$s" name="%2$s" class="widefat mf-wysiwyg" rows="6">%3$s</textarea>',
+                        esc_attr( $input_id ),
+                        esc_attr( $input_name ),
+                        esc_textarea( is_scalar( $value ) ? (string) $value : '' )
+                    );
+
+                } else {
+
+                    wp_editor(
+                        is_scalar( $value ) ? (string) $value : '',
+                        $input_id,
+                        array(
+                            'textarea_name' => $input_name,
+                            'textarea_rows' => 6,
+                            'textarea_class' => 'mf-wysiwyg',
+                            'media_buttons' => true,
+                            'teeny'         => false,
+                        )
+                    );
+                }
+
+                break;
+
+            case 'select':
+
+                echo '<select id="' . esc_attr( $input_id ) . '" name="' . esc_attr( $input_name ) . '" class="widefat" ' . ( $required ? 'required' : '' ) . '>';
+
+                echo '<option value="">Select an option</option>';
+
+                foreach ( $choices as $choice_value => $choice_label ) {
+
+                    echo '<option value="' . esc_attr( $choice_value ) . '" ';
+
+                    selected( $value, $choice_value );
+
+                    echo '>' . esc_html( $choice_label ) . '</option>';
+                }
+
+                echo '</select>';
+
+                break;
+
+            case 'radio':
+
+                foreach ( $choices as $choice_value => $choice_label ) {
+
+                    echo '<label style="display:block;margin:7px 0;">';
+
+                    echo '<input type="radio" name="' . esc_attr( $input_name ) . '" value="' . esc_attr( $choice_value ) . '" ';
+
+                    checked( $value, $choice_value );
+
+                    if ( $required ) {
+                        echo ' required';
+                    }
+
+                    echo '>';
+
+                    echo ' ' . esc_html( $choice_label );
+
+                    echo '</label>';
+                }
+
+                break;
+
+            case 'checkbox':
+
+                $selected_values = is_array( $value ) ? $value : array();
+
+                foreach ( $choices as $choice_value => $choice_label ) {
+
+                    echo '<label style="display:block;margin:7px 0;">';
+
+                    echo '<input type="checkbox" name="' . esc_attr( $input_name ) . '[]" value="' . esc_attr( $choice_value ) . '" ';
+
+                    checked(
+                        in_array( $choice_value, $selected_values, true )
+                    );
+
+                    echo '>';
+
+                    echo ' ' . esc_html( $choice_label );
+
+                    echo '</label>';
+                }
+
+                break;
+
+            case 'image':
+
+                $image_url = $value
+                    ? wp_get_attachment_image_url( absint( $value ), 'thumbnail' )
+                    : '';
+
+                echo '<div class="mf-image-field">';
+
+                printf(
+                    '<input type="hidden" id="%1$s" name="%2$s" value="%3$s" class="mf-image-id">',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    esc_attr( $value )
+                );
+
+                echo '<div class="mf-image-preview">';
+
+                if ( $image_url ) {
+
+                    printf(
+                        '<div class="mf-image-preview-item">
+                            <img src="%1$s" alt="">
+                            <button type="button" class="mf-remove-image" aria-label="%2$s">&times;</button>
+                        </div>',
+                        esc_url( $image_url ),
+                        esc_attr__( 'Remove image', 'metafoundry' )
+                    );
+                }
+
+                echo '</div>';
+
+                echo '<button type="button" class="button mf-select-image">';
+                esc_html_e( 'Select Image', 'metafoundry' );
+                echo '</button>';
+
+                echo '</div>';
+
+                break;
+
+            case 'link':
+
+                printf(
+                    '<input type="url" id="%1$s" name="%2$s" value="%3$s" class="widefat" placeholder="https://example.com">',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    esc_attr( is_scalar( $value ) ? $value : '' )
+                );
+
+                break;
+
+            case 'text':
+            default:
+
+                printf(
+                    '<input type="text" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
+                    esc_attr( $input_id ),
+                    esc_attr( $input_name ),
+                    esc_attr( is_scalar( $value ) ? $value : '' ),
+                    $required ? 'required' : ''
+                );
+
+                break;
+        }
+
+        if ( '' !== $instructions ) {
+
+            echo '<p class="description">';
+
+            echo esc_html( $instructions );
+
+            echo '</p>';
+        }
+
+        echo '</div>';
+    }
+}

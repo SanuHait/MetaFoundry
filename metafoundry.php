@@ -47,34 +47,3 @@ function mf_deactivate_plugin() {
 }
 register_deactivation_hook( __FILE__, 'mf_deactivate_plugin' );
 
-/**
- * Retrieve a MetaFoundry field value.
- *
- * @param string   $field_name Field name.
- * @param int|null $post_id    Post ID.
- * @return mixed
- */
-function mf_get_field( $field_name, $post_id = null ) {
-
-    $field_name = sanitize_key( $field_name );
-
-    if ( empty( $field_name ) ) {
-        return '';
-    }
-
-    if ( null === $post_id ) {
-        $post_id = get_the_ID();
-    }
-
-    $post_id = absint( $post_id );
-
-    if ( ! $post_id ) {
-        return '';
-    }
-
-    return get_post_meta(
-        $post_id,
-        '_mf_field_' . $field_name,
-        true
-    );
-}

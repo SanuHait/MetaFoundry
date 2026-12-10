@@ -24,6 +24,7 @@ class MetaFoundry_Admin {
         'checkbox' => 'Checkbox',
         'radio'    => 'Radio',
         'link'     => 'Link',
+        'repeater' => 'Repeater',
     );
 
     /**
@@ -435,7 +436,10 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <div id="mf-fields-list">
+                    <div id="mf-fields-list"
+                    class="mf-fields-list"
+                    data-depth="0"
+                    data-prefix="fields">
 
                         <?php
                         foreach ( $fields as $index => $field ) {
@@ -468,25 +472,28 @@ class MetaFoundry_Admin {
 
             </form>
 
-            <script type="text/template" id="mf-field-row-template">
+            <template id="mf-field-row-template">
                 <?php
                 $this->render_field_row(
-                    '__INDEX__',
+                    '__INDEX_0__',
                     array(),
-                    true
+                    true,
+                    'fields',
+                    0
                 );
                 ?>
-            </script>
+            </template>
 
         </div>
 
         <?php
     }
 
+    
     /**
-     * Render one field row.
+     * Render one field row, including nested repeater fields.
      */
-    private function render_field_row( $index, $field = array(), $template = false ) {
+    private function render_field_row( $index, $field = array(), $template = false, $parent_prefix = 'fields', $depth = 0 ) {
 
         $defaults = array(
             'label'        => '',
@@ -495,14 +502,26 @@ class MetaFoundry_Admin {
             'instructions' => '',
             'required'     => 0,
             'choices'      => '',
+            'return_format' => 'id',
+            'sub_fields'   => array(),
         );
 
         $field = wp_parse_args( $field, $defaults );
 
-        $prefix = 'fields[' . $index . ']';
+        $index_token = '__INDEX_' . absint( $depth ) . '__';
+
+        $row_index = $template ? $index_token : $index;
+
+        $prefix = $parent_prefix . '[' . $row_index . ']';
+
+        $sub_fields = is_array( $field['sub_fields'] )
+            ? $field['sub_fields']
+            : array();
+
+        $is_repeater = 'repeater' === $field['type'];
         ?>
 
-        <div class="mf-field-row">
+        <div class="mf-field-row" data-depth="<?php echo esc_attr( $depth ); ?>">
 
             <div class="mf-field-row-top">
 
@@ -528,22 +547,22 @@ class MetaFoundry_Admin {
                         <label>Field Label</label>
 
                         <input type="text"
-                               class="widefat mf-field-label"
-                               name="<?php echo esc_attr( $prefix . '[label]' ); ?>"
-                               value="<?php echo esc_attr( $field['label'] ); ?>"
-                               placeholder="e.g. Hero Heading"
-                               required>
+                            class="widefat mf-field-label"
+                            name="<?php echo esc_attr( $prefix . '[label]' ); ?>"
+                            value="<?php echo esc_attr( $field['label'] ); ?>"
+                            placeholder="e.g. Hero Heading"
+                            required>
                     </p>
 
                     <p>
                         <label>Field Name</label>
 
                         <input type="text"
-                               class="widefat mf-field-name"
-                               name="<?php echo esc_attr( $prefix . '[name]' ); ?>"
-                               value="<?php echo esc_attr( $field['name'] ); ?>"
-                               placeholder="hero_heading"
-                               required>
+                            class="widefat mf-field-name"
+                            name="<?php echo esc_attr( $prefix . '[name]' ); ?>"
+                            value="<?php echo esc_attr( $field['name'] ); ?>"
+                            placeholder="hero_heading"
+                            required>
                     </p>
 
                     <p>
@@ -565,16 +584,13 @@ class MetaFoundry_Admin {
                     </p>
 
                     <p class="mf-required-control">
-
                         <label>
                             <input type="checkbox"
-                                   name="<?php echo esc_attr( $prefix . '[required]' ); ?>"
-                                   value="1"
-                                   <?php checked( ! empty( $field['required'] ) ); ?>>
-
+                                name="<?php echo esc_attr( $prefix . '[required]' ); ?>"
+                                value="1"
+                                <?php checked( ! empty( $field['required'] ) ); ?>>
                             Required field
                         </label>
-
                     </p>
 
                     <p class="mf-full-width">
@@ -582,29 +598,126 @@ class MetaFoundry_Admin {
                         <label>Instructions</label>
 
                         <textarea class="widefat"
-                                  rows="2"
-                                  name="<?php echo esc_attr( $prefix . '[instructions]' ); ?>"
-                                  placeholder="Optional help text for editors"><?php echo esc_textarea( $field['instructions'] ); ?></textarea>
+                                rows="2"
+                                name="<?php echo esc_attr( $prefix . '[instructions]' ); ?>"
+                                placeholder="Optional help text for editors"><?php echo esc_textarea( $field['instructions'] ); ?></textarea>
 
                     </p>
 
                     <p class="mf-full-width mf-choices-wrap"
-                       <?php echo in_array( $field['type'], array( 'select', 'checkbox', 'radio' ), true ) ? '' : 'hidden'; ?>>
+                    <?php echo in_array( $field['type'], array( 'select', 'checkbox', 'radio' ), true ) ? '' : 'hidden'; ?>>
 
                         <label>Choices (one per line)</label>
 
                         <textarea class="widefat"
-                                  rows="3"
-                                  name="<?php echo esc_attr( $prefix . '[choices]' ); ?>"
-                                  placeholder="red : Red&#10;blue : Blue"><?php echo esc_textarea( $field['choices'] ); ?></textarea>
+                                rows="3"
+                                name="<?php echo esc_attr( $prefix . '[choices]' ); ?>"
+                                placeholder="red : Red&#10;blue : Blue"><?php echo esc_textarea( $field['choices'] ); ?></textarea>
 
                         <span class="description">
                             Use the format value : Label, one choice per line.
                         </span>
 
                     </p>
+                    <p class="mf-full-width mf-image-settings"
+                        <?php echo 'image' === $field['type'] ? '' : 'hidden'; ?>>
+
+                        <label>Return Format</label>
+
+                        <select
+                            class="widefat mf-image-return-format"
+                            name="<?php echo esc_attr( $prefix . '[return_format]' ); ?>">
+
+                            <option value="id"
+                                <?php selected( $field['return_format'], 'id' ); ?>>
+                                Image ID
+                            </option>
+
+                            <option value="url"
+                                <?php selected( $field['return_format'], 'url' ); ?>>
+                                Image URL
+                            </option>
+
+                            <option value="array"
+                                <?php selected( $field['return_format'], 'array' ); ?>>
+                                Image Array
+                            </option>
+
+                        </select>
+
+                        <span class="description">
+                            Choose the format returned by the MetaFoundry template API.
+                        </span>
+
+                    </p>
 
                 </div>
+
+                
+                <?php if ( $depth < 4 ) : ?>
+
+                    <div class="mf-sub-fields-wrap"
+                        <?php echo $is_repeater ? '' : 'hidden'; ?>>
+
+                        <hr>
+
+                        <div class="mf-sub-fields-heading">
+
+                            <strong>Repeater Sub Fields</strong>
+
+                            <button type="button"
+                                    class="button button-secondary mf-add-subfield">
+                                + Add Sub Field
+                            </button>
+
+                        </div>
+
+                        <div class="mf-sub-fields-list"
+                            data-depth="<?php echo esc_attr( $depth + 1 ); ?>"
+                            data-prefix="<?php echo esc_attr( $prefix . '[sub_fields]' ); ?>">
+
+                            <?php
+                            foreach ( $sub_fields as $sub_index => $sub_field ) {
+
+                                $this->render_field_row(
+                                    $sub_index,
+                                    $sub_field,
+                                    false,
+                                    $prefix . '[sub_fields]',
+                                    $depth + 1
+                                );
+                            }
+                            ?>
+
+                        </div>
+
+                        <template class="mf-subfield-template">
+                            <?php
+                            $this->render_field_row(
+                                '__INDEX_' . ( $depth + 1 ) . '__',
+                                array(),
+                                true,
+                                $prefix . '[sub_fields]',
+                                $depth + 1
+                            );
+                            ?>
+                        </template>
+
+                        <p class="description mf-empty-subfields"
+                        <?php echo empty( $sub_fields ) ? '' : 'hidden'; ?>>
+                            No subfields added yet.
+                        </p>
+
+                    </div>
+
+                <?php else : ?>
+
+                    <p class="description">
+                        Maximum repeater nesting depth reached.
+                    </p>
+
+                <?php endif; ?>
+
 
             </div>
 
@@ -612,6 +725,126 @@ class MetaFoundry_Admin {
 
         <?php
     }
+ 
+    /**
+     * Sanitize field definitions recursively.
+     *
+     * @param array $raw_fields Submitted field definitions.
+     * @return array
+     */
+    private function sanitize_field_definitions( $raw_fields ) {
+
+        if ( ! is_array( $raw_fields ) ) {
+            return array();
+        }
+
+        // Initialize collection variables.
+        $clean_fields = array();
+        $used_names   = array();
+
+        foreach ( $raw_fields as $raw_field ) {
+
+            if ( ! is_array( $raw_field ) ) {
+                continue;
+            }
+
+            $label = isset( $raw_field['label'] )
+                ? sanitize_text_field( $raw_field['label'] )
+                : '';
+
+            $name = isset( $raw_field['name'] )
+                ? sanitize_key( $raw_field['name'] )
+                : '';
+
+            $type = isset( $raw_field['type'] )
+                ? sanitize_key( $raw_field['type'] )
+                : 'text';
+
+            // Validate field type.
+            if ( ! isset( $this->field_types[ $type ] ) ) {
+                continue;
+            }
+
+            // Generate field name if empty.
+            if ( '' === $name ) {
+                $name = sanitize_key(
+                    str_replace( ' ', '_', strtolower( $label ) )
+                );
+            }
+
+            if ( '' === $name && '' === $label ) {
+                continue;
+            }
+
+            if ( '' === $label ) {
+                $label = ucwords( str_replace( '_', ' ', $name ) );
+            }
+
+            // Ensure names are unique within this field collection.
+            $base_name = $name;
+            $suffix    = 2;
+
+            while ( in_array( $name, $used_names, true ) ) {
+                $name = $base_name . '_' . $suffix;
+                $suffix++;
+            }
+
+            $used_names[] = $name;
+
+            // Prepare field definition.
+            $clean_field = array(
+                'id' => ! empty( $raw_field['id'] )
+                    ? sanitize_key( $raw_field['id'] )
+                    : 'mf_' . strtolower(
+                        wp_generate_password( 8, false, false )
+                    ),
+
+                'label'        => $label,
+                'name'         => $name,
+                'type'         => $type,
+
+                'instructions' => isset( $raw_field['instructions'] )
+                    ? sanitize_textarea_field( $raw_field['instructions'] )
+                    : '',
+
+                'required' => isset( $raw_field['required'] )
+                    && '1' === (string) $raw_field['required']
+                    ? 1
+                    : 0,
+
+                'choices' => isset( $raw_field['choices'] )
+                    ? sanitize_textarea_field( $raw_field['choices'] )
+                    : '',
+                'return_format' => (
+                    'image' === $type &&
+                    isset( $raw_field['return_format'] ) &&
+                    in_array(
+                        $raw_field['return_format'],
+                        array( 'id', 'url', 'array' ),
+                        true
+                    )
+                )
+                    ? $raw_field['return_format']
+                    : 'id',
+            );
+
+            // Recursively sanitize repeater subfields.
+            if ( 'repeater' === $type ) {
+
+                $clean_field['sub_fields'] =
+                    $this->sanitize_field_definitions(
+                        isset( $raw_field['sub_fields'] )
+                            ? $raw_field['sub_fields']
+                            : array()
+                    );
+            }
+
+            $clean_fields[] = $clean_field;
+        }
+
+        return $clean_fields;
+    }
+
 
     /**
      * Save field group.
@@ -686,82 +919,8 @@ class MetaFoundry_Admin {
             ? wp_unslash( $_POST['fields'] )
             : array();
 
-        $clean_fields = array();
-        $used_names   = array();
-
-        if ( is_array( $raw_fields ) ) {
-
-            foreach ( $raw_fields as $raw_field ) {
-
-                if ( ! is_array( $raw_field ) ) {
-                    continue;
-                }
-
-                $label = isset( $raw_field['label'] )
-                    ? sanitize_text_field( $raw_field['label'] )
-                    : '';
-
-                $name = isset( $raw_field['name'] )
-                    ? sanitize_key( $raw_field['name'] )
-                    : '';
-
-                $type = isset( $raw_field['type'] )
-                    ? sanitize_key( $raw_field['type'] )
-                    : 'text';
-
-                if ( ! isset( $this->field_types[ $type ] ) ) {
-                    continue;
-                }
-
-                if ( '' === $name ) {
-                    $name = sanitize_key(
-                        str_replace( ' ', '_', strtolower( $label ) )
-                    );
-                }
-
-                if ( '' === $name && '' === $label ) {
-                    continue;
-                }
-
-                if ( '' === $label ) {
-                    $label = ucwords( str_replace( '_', ' ', $name ) );
-                }
-
-                // Ensure field names are unique within this group.
-                $base_name = $name;
-                $suffix    = 2;
-
-                while ( in_array( $name, $used_names, true ) ) {
-                    $name = $base_name . '_' . $suffix;
-                    $suffix++;
-                }
-
-                $used_names[] = $name;
-
-                $clean_fields[] = array(
-                    'id' => 'mf_' . strtolower(
-                        wp_generate_password( 8, false, false )
-                    ),
-
-                    'label'        => $label,
-                    'name'         => $name,
-                    'type'         => $type,
-
-                    'instructions' => isset( $raw_field['instructions'] )
-                        ? sanitize_textarea_field( $raw_field['instructions'] )
-                        : '',
-
-                    'required' => isset( $raw_field['required'] )
-                        && '1' === (string) $raw_field['required']
-                        ? 1
-                        : 0,
-
-                    'choices' => isset( $raw_field['choices'] )
-                        ? sanitize_textarea_field( $raw_field['choices'] )
-                        : '',
-                );
-            }
-        }
+        // Sanitize fields recursively, including nested repeater subfields.
+        $clean_fields = $this->sanitize_field_definitions( $raw_fields );
 
         // Save the configured fields for this field group.
         update_post_meta(

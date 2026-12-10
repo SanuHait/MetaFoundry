@@ -32,9 +32,17 @@ final class MetaFoundry {
             array( $this, 'register_field_group_post_type' )
         );
 
+        // Load core components.
         require_once METAF_PATH . 'includes/class-metafoundry-location-rules.php';
-        require_once METAF_PATH . 'includes/class-metafoundry-fields.php';
         require_once METAF_PATH . 'includes/class-metafoundry-api.php';
+
+        // Load field rendering components.
+        require_once METAF_PATH . 'includes/fields/class-metafoundry-repeater.php';
+        require_once METAF_PATH . 'includes/fields/class-metafoundry-field-renderer.php';
+        require_once METAF_PATH . 'includes/fields/class-metafoundry-field-sanitizer.php';
+
+        // Load editor integration.
+        require_once METAF_PATH . 'includes/class-metafoundry-fields.php';
 
         new MetaFoundry_Fields();
 

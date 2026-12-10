@@ -317,3 +317,131 @@
 .mf-remove-image:hover {
     background: #b32d2e;
 }
+
+
+/* MetaFoundry nested repeater field builder */
+
+.mf-sub-fields-wrap {
+    margin-top: 20px;
+    padding: 18px;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 5px;
+}
+
+.mf-sub-fields-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.mf-sub-fields-heading strong {
+    font-size: 14px;
+}
+
+.mf-sub-fields-list {
+    min-height: 10px;
+}
+
+.mf-sub-fields-list > .mf-field-row {
+    margin-bottom: 12px;
+    background: #fff;
+}
+
+.mf-sub-fields-list .mf-sub-fields-wrap {
+    background: #f0f0f1;
+}
+
+.mf-empty-subfields {
+    margin: 10px 0 0;
+}
+
+.mf-sort-placeholder {
+    height: 55px;
+    margin-bottom: 12px;
+    border: 2px dashed #8c8f94;
+    background: #f0f0f1;
+}
+
+/* =========================================
+   MetaFoundry Repeater Editor
+========================================= */
+
+.mf-repeater {
+    margin: 18px 0;
+    padding: 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    background: #f8f9fa;
+}
+
+.mf-repeater-heading {
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.mf-repeater-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mf-repeater-row {
+    padding: 15px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.mf-repeater-row-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #eee;
+}
+
+.mf-repeater-drag {
+    cursor: move;
+    color: #787c82;
+}
+
+.mf-repeater-row-header strong {
+    flex: 1;
+}
+
+.mf-repeater-row-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mf-add-repeater-row {
+    margin-top: 14px !important;
+}
+
+.mf-repeater-sort-placeholder {
+    min-height: 70px;
+    border: 2px dashed #8c8f94;
+    border-radius: 6px;
+    background: #f0f0f1;
+}
+
+.mf-repeater .mf-repeater {
+    margin: 15px 0;
+    background: #f5f6f7;
+}
+
+.mf-repeater .mf-repeater .mf-repeater-row {
+    background: #fff;
+}
+.mf-image-settings {
+    grid-column: 1 / -1;
+}
+
+.mf-image-settings select {
+    max-width: 100%;
+}

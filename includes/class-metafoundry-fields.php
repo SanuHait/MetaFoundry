@@ -62,6 +62,7 @@ class MetaFoundry_Fields {
         }
 
         wp_enqueue_media();
+        wp_enqueue_editor();
 
         wp_enqueue_style(
             'metafoundry-admin',
@@ -75,6 +76,18 @@ class MetaFoundry_Fields {
             METAF_URL . 'admin/assets/js/media-picker.js',
             array( 'jquery' ),
             filemtime( METAF_PATH . 'admin/assets/js/media-picker.js' ),
+            true
+        );
+
+        wp_enqueue_script(
+            'jquery-ui-sortable'
+        );
+
+        wp_enqueue_script(
+            'metafoundry-field-editor',
+            METAF_URL . 'admin/assets/js/field-editor.js',
+            array( 'jquery', 'jquery-ui-sortable', 'wp-editor' ),
+            filemtime( METAF_PATH . 'admin/assets/js/field-editor.js' ),
             true
         );
     }
@@ -169,272 +182,42 @@ class MetaFoundry_Fields {
 
         echo '</div>';
     }
-
     /**
      * Render an individual field.
+     *
+     * @param array $field   Field configuration.
+     * @param mixed $value   Saved field value.
+     * @param int   $post_id Current post ID.
      */
     private function render_field( $field, $value, $post_id ) {
 
         $name = sanitize_key( $field['name'] );
-        $type = sanitize_key( $field['type'] );
-
-        $label = isset( $field['label'] )
-            ? $field['label']
-            : $name;
-
-        $instructions = isset( $field['instructions'] )
-            ? $field['instructions']
-            : '';
-
-        $required = ! empty( $field['required'] );
 
         $input_name = 'mf_fields[' . $name . ']';
-        $input_id   = 'mf_field_' . $post_id . '_' . $name;
 
-        $choices = array();
-
-        if ( ! empty( $field['choices'] ) ) {
-
-            $lines = explode( "\n", $field['choices'] );
-
-            foreach ( $lines as $line ) {
-
-                $line = trim( $line );
-
-                if ( '' === $line ) {
-                    continue;
-                }
-
-                $parts = explode( ':', $line, 2 );
-
-                $choice_value = trim( $parts[0] );
-
-                $choice_label = isset( $parts[1] )
-                    ? trim( $parts[1] )
-                    : $choice_value;
-
-                if ( '' !== $choice_value ) {
-                    $choices[ $choice_value ] = $choice_label;
-                }
-            }
-        }
-
-        echo '<div class="mf-editor-field" style="margin-bottom:20px;">';
-
-        echo '<label for="' . esc_attr( $input_id ) . '" style="display:block;font-weight:600;margin-bottom:7px;">';
-
-        echo esc_html( $label );
-
-        if ( $required ) {
-            echo ' <span style="color:#d63638;">*</span>';
-        }
-
-        echo '</label>';
-
-        switch ( $type ) {
-
-            case 'textarea':
-
-                printf(
-                    '<textarea id="%1$s" name="%2$s" class="widefat" rows="4" %3$s>%4$s</textarea>',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    $required ? 'required' : '',
-                    esc_textarea( $value )
-                );
-
-                break;
-
-            case 'number':
-
-                printf(
-                    '<input type="number" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    esc_attr( $value ),
-                    $required ? 'required' : ''
-                );
-
-                break;
-
-            case 'email':
-
-                printf(
-                    '<input type="email" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    esc_attr( $value ),
-                    $required ? 'required' : ''
-                );
-
-                break;
-
-            case 'url':
-
-                printf(
-                    '<input type="url" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    esc_attr( $value ),
-                    $required ? 'required' : ''
-                );
-
-                break;
-
-            case 'wysiwyg':
-
-                wp_editor(
-                    $value,
-                    $input_id,
-                    array(
-                        'textarea_name' => $input_name,
-                        'textarea_rows' => 6,
-                        'media_buttons' => true,
-                        'teeny'         => false,
-                    )
-                );
-
-                break;
-
-            case 'select':
-
-                echo '<select id="' . esc_attr( $input_id ) . '" name="' . esc_attr( $input_name ) . '" class="widefat" ' . ( $required ? 'required' : '' ) . '>';
-
-                echo '<option value="">Select an option</option>';
-
-                foreach ( $choices as $choice_value => $choice_label ) {
-
-                    echo '<option value="' . esc_attr( $choice_value ) . '" ';
-
-                    selected( $value, $choice_value );
-
-                    echo '>' . esc_html( $choice_label ) . '</option>';
-                }
-
-                echo '</select>';
-
-                break;
-
-            case 'radio':
-
-                foreach ( $choices as $choice_value => $choice_label ) {
-
-                    echo '<label style="display:block;margin:7px 0;">';
-
-                    echo '<input type="radio" name="' . esc_attr( $input_name ) . '" value="' . esc_attr( $choice_value ) . '" ';
-
-                    checked( $value, $choice_value );
-
-                    echo '>';
-
-                    echo ' ' . esc_html( $choice_label );
-
-                    echo '</label>';
-                }
-
-                break;
-
-            case 'checkbox':
-
-                $selected_values = is_array( $value ) ? $value : array();
-
-                foreach ( $choices as $choice_value => $choice_label ) {
-
-                    echo '<label style="display:block;margin:7px 0;">';
-
-                    echo '<input type="checkbox" name="' . esc_attr( $input_name ) . '[]" value="' . esc_attr( $choice_value ) . '" ';
-
-                    checked(
-                        in_array( $choice_value, $selected_values, true )
-                    );
-
-                    echo '>';
-
-                    echo ' ' . esc_html( $choice_label );
-
-                    echo '</label>';
-                }
-
-                break;
-
-            case 'image':
-                $image_url = $value
-                    ? wp_get_attachment_image_url( absint( $value ), 'thumbnail' )
-                    : '';
-
-                echo '<div class="mf-image-field">';
-
-                printf(
-                    '<input type="hidden" id="%1$s" name="%2$s" value="%3$s" class="mf-image-id">',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    esc_attr( $value )
-                );
-
-                echo '<div class="mf-image-preview">';
-
-                if ( $image_url ) {
-                    printf(
-                        '<div class="mf-image-preview-item">
-                            <img src="%1$s" alt="">
-                            <button type="button" class="mf-remove-image" aria-label="%2$s">&times;</button>
-                        </div>',
-                        esc_url( $image_url ),
-                        esc_attr__( 'Remove image', 'metafoundry' )
-                    );
-                }
-
-                echo '</div>';
-
-                echo '<button type="button" class="button mf-select-image">';
-                esc_html_e( 'Select Image', 'metafoundry' );
-                echo '</button>';
-
-                echo '</div>';
-                break;
-            case 'link':
-
-                printf(
-                    '<input type="url" id="%1$s" name="%2$s" value="%3$s" class="widefat" placeholder="https://example.com">',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    esc_attr( $value )
-                );
-
-                break;
-
-            case 'text':
-            default:
-
-                printf(
-                    '<input type="text" id="%1$s" name="%2$s" value="%3$s" class="widefat" %4$s>',
-                    esc_attr( $input_id ),
-                    esc_attr( $input_name ),
-                    esc_attr( $value ),
-                    $required ? 'required' : ''
-                );
-
-                break;
-        }
-
-        if ( '' !== $instructions ) {
-
-            echo '<p class="description">';
-
-            echo esc_html( $instructions );
-
-            echo '</p>';
-        }
-
-        echo '</div>';
+        $input_id = 'mf_field_' . $post_id . '_' . $name;
+
+        MetaFoundry_Field_Renderer::render(
+            $field,
+            $value,
+            $post_id,
+            $input_name,
+            $input_id
+        );
     }
-
+    
     /**
      * Save field values.
+     *
+     * @param int     $post_id Post ID.
+     * @param WP_Post $post    Post object.
      */
     public function save_field_values( $post_id, $post ) {
 
-        if ( ! $post || ! in_array( $post->post_type, $this->supported_post_types, true ) ) {
+        if (
+            ! $post ||
+            ! in_array( $post->post_type, $this->supported_post_types, true )
+        ) {
             return;
         }
 
@@ -446,14 +229,11 @@ class MetaFoundry_Fields {
             return;
         }
 
-        $groups = MetaFoundry_Location_Rules::get_matching_groups(
-            $post_id
-        );
+        $groups = MetaFoundry_Location_Rules::get_matching_groups( $post_id );
 
         foreach ( $groups as $group ) {
 
             $group_id = $group->ID;
-
             $nonce_name = 'mf_nonce_' . $group_id;
 
             if ( ! isset( $_POST[ $nonce_name ] ) ) {
@@ -490,7 +270,6 @@ class MetaFoundry_Fields {
 
                 $name = sanitize_key( $field['name'] );
                 $type = sanitize_key( $field['type'] );
-
                 $meta_key = '_mf_field_' . $name;
 
                 // Unchecked checkbox fields should save an empty array.
@@ -501,63 +280,23 @@ class MetaFoundry_Fields {
                     continue;
                 }
 
-                // Do not overwrite existing values if a field was not submitted.
+                // Empty repeater fields should clear previously saved rows.
+                if ( 'repeater' === $type && ! isset( $submitted[ $name ] ) ) {
+
+                    update_post_meta( $post_id, $meta_key, array() );
+
+                    continue;
+                }
+
+                // Preserve existing values for fields not submitted.
                 if ( ! array_key_exists( $name, $submitted ) ) {
                     continue;
                 }
 
-                $raw_value = $submitted[ $name ];
-
-                switch ( $type ) {
-
-                    case 'textarea':
-                    case 'text':
-                    case 'select':
-                    case 'radio':
-                    case 'link':
-                        $value = is_scalar( $raw_value )
-                            ? sanitize_text_field( (string) $raw_value )
-                            : '';
-                        break;
-
-                    case 'number':
-                        $value = is_scalar( $raw_value ) && is_numeric( $raw_value )
-                            ? (string) $raw_value
-                            : '';
-                        break;
-
-                    case 'email':
-                        $value = is_scalar( $raw_value )
-                            ? sanitize_email( $raw_value )
-                            : '';
-                        break;
-
-                    case 'url':
-                        $value = is_scalar( $raw_value )
-                            ? esc_url_raw( $raw_value )
-                            : '';
-                        break;
-
-                    case 'wysiwyg':
-                        $value = is_scalar( $raw_value )
-                            ? wp_kses_post( $raw_value )
-                            : '';
-                        break;
-
-                    case 'image':
-                        $value = absint( $raw_value );
-                        break;
-
-                    case 'checkbox':
-                        $value = is_array( $raw_value )
-                            ? array_map( 'sanitize_text_field', $raw_value )
-                            : array();
-                        break;
-
-                    default:
-                        $value = '';
-                        break;
-                }
+                $value = MetaFoundry_Field_Sanitizer::sanitize(
+                    $field,
+                    $submitted[ $name ]
+                );
 
                 update_post_meta(
                     $post_id,
