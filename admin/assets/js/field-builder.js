@@ -209,7 +209,14 @@ jQuery(function ($) {
             'radio'
         ].includes(type);
 
-        const isRepeater = type === 'repeater';
+        const hasSubFields = ['repeater', 'group'].includes(type);
+        
+        const subFieldsTitle = type === 'group'
+            ? 'Group Sub Fields'
+            : 'Repeater Sub Fields';
+
+        $row.find('.mf-sub-fields-title').text(subFieldsTitle);
+
         const isImage = type === 'image';
         const isGallery = type === 'gallery';
 
@@ -223,7 +230,7 @@ jQuery(function ($) {
             .prop('hidden', !isGallery);
 
         $row.find('> .mf-field-row-content > .mf-sub-fields-wrap')
-            .prop('hidden', !isRepeater);
+            .prop('hidden', !hasSubFields);
     });
 
     /**

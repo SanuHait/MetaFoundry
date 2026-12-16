@@ -21,7 +21,57 @@ class MetaFoundry_Field_Sanitizer {
         $type = isset( $field['type'] )
             ? sanitize_key( $field['type'] )
             : 'text';
+        
+        // Sanitize Group fields.
+        if ( 'group' === $type ) {
 
+            $clean_group = array();
+
+            if ( ! is_array( $value ) ) {
+                return $clean_group;
+            }
+
+            $sub_fields = isset( $field['sub_fields'] ) && is_array( $field['sub_fields'] )
+                ? $field['sub_fields']
+                : array();
+
+            foreach ( $sub_fields as $sub_field ) {
+
+                if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                    continue;
+                }
+
+                $sub_name = sanitize_key( $sub_field['name'] );
+
+                // Ignore the Group submission marker.
+                if ( '__mf_group_present' === $sub_name ) {
+                    continue;
+                }
+
+                $sub_type = sanitize_key( $sub_field['type'] );
+
+                $raw_value = array_key_exists( $sub_name, $value )
+                    ? $value[ $sub_name ]
+                    : (
+                        in_array(
+                            $sub_type,
+                            array( 'checkbox', 'gallery', 'repeater', 'group' ),
+                            true
+                        )
+                            ? array()
+                            : ''
+                    );
+
+                $clean_group[ $sub_name ] = self::sanitize(
+                    $sub_field,
+                    $raw_value
+                );
+            }
+
+            return $clean_group;
+        }
+
+ 
         if ( 'repeater' === $type ) {
 
             $clean_rows = array();
@@ -50,9 +100,19 @@ class MetaFoundry_Field_Sanitizer {
 
                     $sub_name = sanitize_key( $sub_field['name'] );
 
+                    $sub_type = sanitize_key( $sub_field['type'] );
+
                     $raw_value = array_key_exists( $sub_name, $row )
                         ? $row[ $sub_name ]
-                        : ( 'repeater' === $sub_field['type'] ? array() : '' );
+                        : (
+                            in_array(
+                                $sub_type,
+                                array( 'checkbox', 'gallery', 'repeater', 'group' ),
+                                true
+                            )
+                                ? array()
+                                : ''
+                        );
 
                     $clean_row[ $sub_name ] = self::sanitize(
                         $sub_field,

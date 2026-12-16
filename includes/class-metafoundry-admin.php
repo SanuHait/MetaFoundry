@@ -25,6 +25,7 @@ class MetaFoundry_Admin {
         'checkbox' => 'Checkbox',
         'radio'    => 'Radio',
         'link'     => 'Link',
+        'group'    => 'Group',
         'repeater' => 'Repeater',
     );
 
@@ -520,7 +521,11 @@ class MetaFoundry_Admin {
             ? $field['sub_fields']
             : array();
 
-        $is_repeater = 'repeater' === $field['type'];
+        $has_sub_fields = in_array(
+            $field['type'],
+            array( 'repeater', 'group' ),
+            true
+        );
         ?>
 
         <div class="mf-field-row" data-depth="<?php echo esc_attr( $depth ); ?>">
@@ -712,13 +717,19 @@ class MetaFoundry_Admin {
                 <?php if ( $depth < 4 ) : ?>
 
                     <div class="mf-sub-fields-wrap"
-                        <?php echo $is_repeater ? '' : 'hidden'; ?>>
+                        <?php echo $has_sub_fields ? '' : 'hidden'; ?>>
 
                         <hr>
 
                         <div class="mf-sub-fields-heading">
 
-                            <strong>Repeater Sub Fields</strong>
+                            <strong class="mf-sub-fields-title">
+                                <?php
+                                echo 'group' === $field['type']
+                                    ? esc_html__( 'Group Sub Fields', 'metafoundry' )
+                                    : esc_html__( 'Repeater Sub Fields', 'metafoundry' );
+                                ?>
+                            </strong>
 
                             <button type="button"
                                     class="button button-secondary mf-add-subfield">
@@ -768,7 +779,7 @@ class MetaFoundry_Admin {
                 <?php else : ?>
 
                     <p class="description">
-                        Maximum repeater nesting depth reached.
+                        Maximum nested field depth reached.
                     </p>
 
                 <?php endif; ?>
@@ -892,8 +903,8 @@ class MetaFoundry_Admin {
                     : 'id',
             );
 
-            // Recursively sanitize repeater subfields.
-            if ( 'repeater' === $type ) {
+            // Recursively sanitize Group and Repeater subfields.
+            if ( in_array( $type, array( 'group', 'repeater' ), true ) ) {
 
                 $clean_field['sub_fields'] =
                     $this->sanitize_field_definitions(

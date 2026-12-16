@@ -53,6 +53,19 @@ class MetaFoundry_Field_Renderer {
 
             return;
         }
+        // Delegate Group fields to the Group renderer.
+        if ( 'group' === $type ) {
+
+            self::render_group(
+                $field,
+                $value,
+                $post_id,
+                $input_name,
+                $input_id
+            );
+
+            return;
+        }
 
         // Parse field choices.
         $choices = array();
@@ -398,4 +411,78 @@ class MetaFoundry_Field_Renderer {
 
         echo '</div>';
     }
+    
+    /**
+     * Render a Group field and its child fields.
+     *
+     * @param array  $field      Group configuration.
+     * @param mixed  $value      Saved Group values.
+     * @param int    $post_id    Current post ID.
+     * @param string $input_name Parent input name.
+     * @param string $input_id   Parent input ID.
+     */
+    private static function render_group( $field, $value, $post_id, $input_name, $input_id ) {
+
+        $sub_fields = isset( $field['sub_fields'] ) && is_array( $field['sub_fields'] )
+            ? $field['sub_fields']
+            : array();
+
+        $group_values = is_array( $value ) ? $value : array();
+
+        $label = isset( $field['label'] )
+            ? $field['label']
+            : __( 'Group', 'metafoundry' );
+
+        $instructions = isset( $field['instructions'] )
+            ? $field['instructions']
+            : '';
+
+        echo '<div class="mf-group-field">';
+
+        echo '<div class="mf-group-heading">';
+        echo '<strong>' . esc_html( $label ) . '</strong>';
+        echo '</div>';
+
+        if ( '' !== $instructions ) {
+            echo '<p class="description">' . esc_html( $instructions ) . '</p>';
+        }
+
+        // Ensure an empty Group is also submitted.
+        echo '<input type="hidden" name="' . esc_attr( $input_name . '[__mf_group_present]' ) . '" value="1">';
+
+        echo '<div class="mf-group-fields">';
+
+        foreach ( $sub_fields as $sub_field ) {
+
+            if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                continue;
+            }
+
+            $sub_name = sanitize_key( $sub_field['name'] );
+
+            $sub_value = array_key_exists( $sub_name, $group_values )
+                ? $group_values[ $sub_name ]
+                : (
+                    in_array( $sub_field['type'], array( 'checkbox', 'gallery', 'repeater', 'group' ), true )
+                        ? array()
+                        : ''
+                );
+
+            $sub_input_name = $input_name . '[' . $sub_name . ']';
+
+            $sub_input_id = $input_id . '_' . $sub_name;
+
+            self::render(
+                $sub_field,
+                $sub_value,
+                $post_id,
+                $sub_input_name,
+                $sub_input_id
+            );
+        }
+
+        echo '</div>';
+        echo '</div>';
+    }
+
 }

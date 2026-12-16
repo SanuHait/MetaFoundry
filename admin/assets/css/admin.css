@@ -508,3 +508,24 @@
     height: 110px;
     width: 130px;
 }
+
+/* MetaFoundry Group Field */
+
+.mf-group-field {
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    padding: 18px;
+    margin-bottom: 20px;
+    background: #fff;
+}
+
+.mf-group-heading {
+    font-size: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eee;
+}
+
+.mf-group-fields {
+    padding-left: 12px;
+}
