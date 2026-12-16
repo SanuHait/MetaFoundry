@@ -161,6 +161,48 @@ jQuery(function ($) {
     });
 
     /**
+     * Add a Flexible Content row.
+     */
+    $(document).on('click', '.mf-add-flexible-row', function (event) {
+        event.preventDefault();
+
+        const $flexible = $(this).closest('.mf-flexible-content');
+        const $template = $flexible.children('.mf-flexible-content-template');
+        const $rows = $flexible.children('.mf-flexible-content-rows');
+        const token = $flexible.attr('data-index-token');
+
+        if (!$template.length || !$rows.length || !token) {
+            return;
+        }
+
+        const index = $rows.children('.mf-flexible-row').length;
+        const html = $template.html().split(token).join(String(index));
+        const $row = $(html);
+
+        $rows.append($row);
+        initializeSortable($row);
+        initializeWysiwyg($row);
+        $(document).trigger('mf:repeater-row-added', [$row]);
+    });
+
+    $(document).on('click', '.mf-remove-flexible-row', function (event) {
+        event.preventDefault();
+
+        const $row = $(this).closest('.mf-flexible-row');
+        removeWysiwyg($row);
+        $row.remove();
+    });
+
+    $(document).on('change', '.mf-flexible-layout-select', function () {
+        const $row = $(this).closest('.mf-flexible-row');
+        const layout = $(this).val();
+
+        $row.find('.mf-flexible-layout-panel').each(function () {
+            $(this).prop('hidden', $(this).attr('data-layout') !== layout);
+        });
+    });
+
+    /**
      * Initialize existing repeaters and their editors.
      */
     initializeSortable($(document));

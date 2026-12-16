@@ -38,6 +38,7 @@ final class MetaFoundry {
 
         // Load field rendering components.
         require_once METAF_PATH . 'includes/fields/class-metafoundry-repeater.php';
+        require_once METAF_PATH . 'includes/fields/class-metafoundry-flexible-content.php';
         require_once METAF_PATH . 'includes/fields/class-metafoundry-field-renderer.php';
         require_once METAF_PATH . 'includes/fields/class-metafoundry-field-sanitizer.php';
 

@@ -67,6 +67,19 @@ class MetaFoundry_Field_Renderer {
             return;
         }
 
+        if ( 'flexible_content' === $type ) {
+
+            MetaFoundry_Flexible_Content::render(
+                $field,
+                $value,
+                $post_id,
+                $input_name,
+                $input_id
+            );
+
+            return;
+        }
+
         // Parse field choices.
         $choices = array();
 
@@ -162,7 +175,7 @@ class MetaFoundry_Field_Renderer {
 
                 // Repeater templates must use a plain textarea.
                 // TinyMCE will be initialized after the row is inserted.
-                if ( false !== strpos( $input_id, '__MF_INDEX_' ) ) {
+                if ( false !== strpos( $input_id, '__MF_' ) ) {
 
                     printf(
                         '<textarea id="%1$s" name="%2$s" class="widefat mf-wysiwyg" rows="6">%3$s</textarea>',

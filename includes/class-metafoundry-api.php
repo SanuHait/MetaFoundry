@@ -135,12 +135,47 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
             return $formatted_gallery;
         }
 
-        // Format image fields inside repeater rows.
+        // Format nested fields inside Group values.
         if (
-            'repeater' === $field_type &&
+            'group' === $field_type &&
             is_array( $value ) &&
             ! empty( $field['sub_fields'] ) &&
             is_array( $field['sub_fields'] )
+        ) {
+
+            foreach ( $field['sub_fields'] as $sub_field ) {
+
+                if ( empty( $sub_field['name'] ) ) {
+                    continue;
+                }
+
+                $sub_name = sanitize_key( $sub_field['name'] );
+
+                if ( array_key_exists( $sub_name, $value ) ) {
+                    $value[ $sub_name ] = mf_format_field_value(
+                        $sub_field,
+                        $value[ $sub_name ],
+                        ''
+                    );
+                }
+            }
+        }
+
+        // Format image and nested fields inside repeater rows.
+        if (
+            in_array( $field_type, array( 'repeater', 'flexible_content' ), true ) &&
+            is_array( $value ) &&
+            (
+                (
+                    'repeater' === $field_type &&
+                    ! empty( $field['sub_fields'] ) &&
+                    is_array( $field['sub_fields'] )
+                ) || (
+                    'flexible_content' === $field_type &&
+                    ! empty( $field['layouts'] ) &&
+                    is_array( $field['layouts'] )
+                )
+            )
         ) {
 
             foreach ( $value as $row_index => $row ) {
@@ -149,7 +184,28 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
                     continue;
                 }
 
-                foreach ( $field['sub_fields'] as $sub_field ) {
+                $sub_fields = $field['sub_fields'] ?? array();
+                $layout_name = '';
+                $row_values  = $row;
+
+                if ( 'flexible_content' === $field_type ) {
+                    $layout_name = sanitize_key( $row['acf_fc_layout'] ?? '' );
+
+                    foreach ( $field['layouts'] as $layout ) {
+                        if ( is_array( $layout ) && $layout_name === sanitize_key( $layout['name'] ?? '' ) ) {
+                            $sub_fields = $layout['sub_fields'] ?? array();
+                            break;
+                        }
+                    }
+
+                    $row_values = isset( $row[ $layout_name ] ) && is_array( $row[ $layout_name ] )
+                        ? $row[ $layout_name ]
+                        : array();
+                } else {
+                    $row_values = $row;
+                }
+
+                foreach ( $sub_fields as $sub_field ) {
 
                     if ( empty( $sub_field['name'] ) ) {
                         continue;
@@ -157,14 +213,19 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
 
                     $sub_name = sanitize_key( $sub_field['name'] );
 
-                    if ( array_key_exists( $sub_name, $row ) ) {
+                    if ( array_key_exists( $sub_name, $row_values ) ) {
 
-                        $value[ $row_index ][ $sub_name ] =
-                            mf_format_field_value(
-                                $sub_field,
-                                $row[ $sub_name ],
-                                ''
-                            );
+                        $formatted_value = mf_format_field_value(
+                            $sub_field,
+                            $row_values[ $sub_name ],
+                            ''
+                        );
+
+                        if ( 'flexible_content' === $field_type ) {
+                            $value[ $row_index ][ $layout_name ][ $sub_name ] = $formatted_value;
+                        } else {
+                            $value[ $row_index ][ $sub_name ] = $formatted_value;
+                        }
                     }
                 }
             }

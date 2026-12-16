@@ -162,6 +162,74 @@ jQuery(function ($) {
     });
 
     /**
+     * Return the next available Flexible Content layout index.
+     */
+    function getNextLayoutIndex($container) {
+        let maxIndex = -1;
+
+        $container.children('.mf-flexible-layout').each(function () {
+            const index = parseInt($(this).attr('data-layout-index'), 10);
+
+            if (!isNaN(index)) {
+                maxIndex = Math.max(maxIndex, index);
+            }
+        });
+
+        return maxIndex + 1;
+    }
+
+    /**
+     * Add a Flexible Content layout definition.
+     */
+    $(document).on('click', '.mf-add-layout', function () {
+        const $wrap = $(this).closest('.mf-flexible-layouts-wrap');
+        const $container = $wrap.children('.mf-flexible-layouts-list');
+        const $template = $wrap.children('.mf-flexible-layout-template');
+
+        if (!$container.length || !$template.length) {
+            return;
+        }
+
+        const index = getNextLayoutIndex($container);
+        const html = $template.html().replace(/__LAYOUT_INDEX__/g, index);
+        const $layout = $(html);
+
+        $container.append($layout);
+        $wrap.children('.mf-empty-layouts').prop('hidden', true);
+
+        $layout.find('.mf-layout-label').trigger('focus');
+    });
+
+    $(document).on('click', '.mf-remove-layout', function () {
+        const $wrap = $(this).closest('.mf-flexible-layouts-wrap');
+        $(this).closest('.mf-flexible-layout').remove();
+
+        $wrap.children('.mf-empty-layouts').prop(
+            'hidden',
+            $wrap.children('.mf-flexible-layouts-list')
+                .children('.mf-flexible-layout').length > 0
+        );
+    });
+
+    $(document).on('input', '.mf-layout-label', function () {
+        const $layout = $(this).closest('.mf-flexible-layout');
+        const $name = $layout.find('.mf-layout-name').first();
+
+        if (!$name.data('manually-edited')) {
+            $name.val(makeFieldName($(this).val()));
+        }
+
+        $layout.find('.mf-flexible-layout-title').text(
+            $.trim($(this).val()) || 'New Layout'
+        );
+    });
+
+    $(document).on('input', '.mf-layout-name', function () {
+        $(this).data('manually-edited', true);
+        this.value = makeFieldName(this.value);
+    });
+
+    /**
      * Remove field.
      */
     $(document).on('click', '.mf-remove-field', function () {
@@ -210,6 +278,7 @@ jQuery(function ($) {
         ].includes(type);
 
         const hasSubFields = ['repeater', 'group'].includes(type);
+        const hasLayouts = type === 'flexible_content';
         
         const subFieldsTitle = type === 'group'
             ? 'Group Sub Fields'
@@ -231,6 +300,9 @@ jQuery(function ($) {
 
         $row.find('> .mf-field-row-content > .mf-sub-fields-wrap')
             .prop('hidden', !hasSubFields);
+
+        $row.find('> .mf-field-row-content > .mf-flexible-layouts-wrap')
+            .prop('hidden', !hasLayouts);
     });
 
     /**

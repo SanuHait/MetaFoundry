@@ -55,7 +55,7 @@ class MetaFoundry_Field_Sanitizer {
                     : (
                         in_array(
                             $sub_type,
-                            array( 'checkbox', 'gallery', 'repeater', 'group' ),
+                            array( 'checkbox', 'gallery', 'repeater', 'group', 'flexible_content' ),
                             true
                         )
                             ? array()
@@ -69,6 +69,68 @@ class MetaFoundry_Field_Sanitizer {
             }
 
             return $clean_group;
+        }
+
+        if ( 'flexible_content' === $type ) {
+
+            $clean_rows = array();
+
+            if ( ! is_array( $value ) ) {
+                return $clean_rows;
+            }
+
+            $layouts = isset( $field['layouts'] ) && is_array( $field['layouts'] )
+                ? $field['layouts']
+                : array();
+
+            foreach ( $value as $row ) {
+
+                if ( ! is_array( $row ) || empty( $row['acf_fc_layout'] ) ) {
+                    continue;
+                }
+
+                $layout_name = sanitize_key( $row['acf_fc_layout'] );
+                $layout      = null;
+
+                foreach ( $layouts as $configured_layout ) {
+                    if (
+                        is_array( $configured_layout ) &&
+                        $layout_name === sanitize_key( $configured_layout['name'] ?? '' )
+                    ) {
+                        $layout = $configured_layout;
+                        break;
+                    }
+                }
+
+                if ( ! is_array( $layout ) ) {
+                    continue;
+                }
+
+                $clean_row = array( 'acf_fc_layout' => $layout_name );
+                $layout_values = isset( $row[ $layout_name ] ) && is_array( $row[ $layout_name ] )
+                    ? $row[ $layout_name ]
+                    : array();
+
+                foreach ( $layout['sub_fields'] ?? array() as $sub_field ) {
+                    if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                        continue;
+                    }
+
+                    $sub_name = sanitize_key( $sub_field['name'] );
+                    $sub_value = array_key_exists( $sub_name, $layout_values )
+                        ? $layout_values[ $sub_name ]
+                        : ( in_array( $sub_field['type'], array( 'checkbox', 'gallery', 'repeater', 'group', 'flexible_content' ), true ) ? array() : '' );
+
+                    $clean_row[ $layout_name ][ $sub_name ] = self::sanitize(
+                        $sub_field,
+                        $sub_value
+                    );
+                }
+
+                $clean_rows[] = $clean_row;
+            }
+
+            return $clean_rows;
         }
 
  
@@ -107,7 +169,7 @@ class MetaFoundry_Field_Sanitizer {
                         : (
                             in_array(
                                 $sub_type,
-                                array( 'checkbox', 'gallery', 'repeater', 'group' ),
+                                array( 'checkbox', 'gallery', 'repeater', 'group', 'flexible_content' ),
                                 true
                             )
                                 ? array()

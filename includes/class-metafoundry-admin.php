@@ -27,6 +27,7 @@ class MetaFoundry_Admin {
         'link'     => 'Link',
         'group'    => 'Group',
         'repeater' => 'Repeater',
+        'flexible_content' => 'Flexible Content',
     );
 
     /**
@@ -507,6 +508,7 @@ class MetaFoundry_Admin {
             'return_format' => 'id',
             'preview_size' => 'thumbnail',
             'sub_fields'   => array(),
+            'layouts'      => array(),
         );
 
         $field = wp_parse_args( $field, $defaults );
@@ -521,11 +523,16 @@ class MetaFoundry_Admin {
             ? $field['sub_fields']
             : array();
 
+        $layouts = is_array( $field['layouts'] )
+            ? $field['layouts']
+            : array();
+
         $has_sub_fields = in_array(
             $field['type'],
             array( 'repeater', 'group' ),
             true
         );
+        $has_layouts = 'flexible_content' === $field['type'];
         ?>
 
         <div class="mf-field-row" data-depth="<?php echo esc_attr( $depth ); ?>">
@@ -784,9 +791,120 @@ class MetaFoundry_Admin {
 
                 <?php endif; ?>
 
+                <?php if ( $has_layouts || 0 === $depth ) : ?>
+
+                <div class="mf-flexible-layouts-wrap"
+                    <?php echo $has_layouts ? '' : 'hidden'; ?>>
+
+                        <hr>
+
+                        <div class="mf-sub-fields-heading">
+                            <strong>Flexible Content Layouts</strong>
+                            <button type="button" class="button button-secondary mf-add-layout">
+                                + Add Layout
+                            </button>
+                        </div>
+
+                        <div class="mf-flexible-layouts-list"
+                            data-prefix="<?php echo esc_attr( $prefix . '[layouts]' ); ?>">
+
+                            <?php foreach ( $layouts as $layout_index => $layout ) : ?>
+                                <?php $this->render_flexible_layout( $layout_index, $layout, false, $prefix . '[layouts]' ); ?>
+                            <?php endforeach; ?>
+
+                        </div>
+
+                        <template class="mf-flexible-layout-template">
+                            <?php $this->render_flexible_layout( '__LAYOUT_INDEX__', array(), true, $prefix . '[layouts]' ); ?>
+                        </template>
+
+                        <p class="description mf-empty-layouts"
+                            <?php echo empty( $layouts ) ? '' : 'hidden'; ?>>
+                            No layouts added yet.
+                        </p>
+
+                </div>
+
+                <?php endif; ?>
+
 
             </div>
 
+        </div>
+
+        <?php
+    }
+
+    /**
+     * Render one Flexible Content layout definition.
+     *
+     * @param int|string $index Layout index or template token.
+     * @param array       $layout Layout definition.
+     * @param bool        $template Whether this is a template row.
+     * @param string      $parent_prefix Parent field prefix.
+     */
+    private function render_flexible_layout( $index, $layout = array(), $template = false, $parent_prefix = 'fields' ) {
+
+        $layout = wp_parse_args(
+            $layout,
+            array(
+                'label'      => '',
+                'name'       => '',
+                'sub_fields' => array(),
+            )
+        );
+
+        $layout_prefix = $parent_prefix . '[' . $index . ']';
+        $sub_fields    = is_array( $layout['sub_fields'] ) ? $layout['sub_fields'] : array();
+        ?>
+
+        <div class="mf-flexible-layout" data-layout-index="<?php echo esc_attr( $index ); ?>">
+            <div class="mf-flexible-layout-header">
+                <strong class="mf-flexible-layout-title">
+                    <?php echo esc_html( $layout['label'] ?: 'New Layout' ); ?>
+                </strong>
+                <button type="button" class="button-link-delete mf-remove-layout">Remove Layout</button>
+            </div>
+
+            <div class="mf-field-grid">
+                <p>
+                    <label>Layout Label</label>
+                    <input type="text" class="widefat mf-layout-label"
+                        name="<?php echo esc_attr( $layout_prefix . '[label]' ); ?>"
+                        value="<?php echo esc_attr( $layout['label'] ); ?>"
+                        placeholder="e.g. Hero Section">
+                </p>
+                <p>
+                    <label>Layout Name</label>
+                    <input type="text" class="widefat mf-layout-name"
+                        name="<?php echo esc_attr( $layout_prefix . '[name]' ); ?>"
+                        value="<?php echo esc_attr( $layout['name'] ); ?>"
+                        placeholder="hero_section">
+                </p>
+            </div>
+
+            <div class="mf-sub-fields-wrap">
+                <div class="mf-sub-fields-heading">
+                    <strong>Layout Fields</strong>
+                    <button type="button" class="button button-secondary mf-add-subfield">+ Add Field</button>
+                </div>
+
+                <div class="mf-sub-fields-list"
+                    data-depth="1"
+                    data-prefix="<?php echo esc_attr( $layout_prefix . '[sub_fields]' ); ?>">
+                    <?php foreach ( $sub_fields as $sub_index => $sub_field ) : ?>
+                        <?php $this->render_field_row( $sub_index, $sub_field, false, $layout_prefix . '[sub_fields]', 1 ); ?>
+                    <?php endforeach; ?>
+                </div>
+
+                <template class="mf-subfield-template">
+                    <?php $this->render_field_row( '__INDEX_1__', array(), true, $layout_prefix . '[sub_fields]', 1 ); ?>
+                </template>
+
+                <p class="description mf-empty-subfields" <?php echo empty( $sub_fields ) ? '' : 'hidden'; ?>>
+                    No layout fields added yet.
+                </p>
+            </div>
         </div>
 
         <?php
@@ -914,10 +1032,78 @@ class MetaFoundry_Admin {
                     );
             }
 
+            if ( 'flexible_content' === $type ) {
+                $clean_field['layouts'] = $this->sanitize_flexible_layouts(
+                    isset( $raw_field['layouts'] ) ? $raw_field['layouts'] : array()
+                );
+            }
+
             $clean_fields[] = $clean_field;
         }
 
         return $clean_fields;
+    }
+
+    /**
+     * Sanitize Flexible Content layout definitions.
+     *
+     * @param mixed $raw_layouts Submitted layouts.
+     * @return array
+     */
+    private function sanitize_flexible_layouts( $raw_layouts ) {
+
+        if ( ! is_array( $raw_layouts ) ) {
+            return array();
+        }
+
+        $clean_layouts = array();
+        $used_names    = array();
+
+        foreach ( $raw_layouts as $raw_layout ) {
+
+            if ( ! is_array( $raw_layout ) ) {
+                continue;
+            }
+
+            $label = isset( $raw_layout['label'] )
+                ? sanitize_text_field( $raw_layout['label'] )
+                : '';
+            $name = isset( $raw_layout['name'] )
+                ? sanitize_key( $raw_layout['name'] )
+                : '';
+
+            if ( '' === $name ) {
+                $name = sanitize_key( str_replace( ' ', '_', strtolower( $label ) ) );
+            }
+
+            if ( '' === $name && '' === $label ) {
+                continue;
+            }
+
+            if ( '' === $label ) {
+                $label = ucwords( str_replace( '_', ' ', $name ) );
+            }
+
+            $base_name = $name;
+            $suffix    = 2;
+
+            while ( in_array( $name, $used_names, true ) ) {
+                $name = $base_name . '_' . $suffix;
+                $suffix++;
+            }
+
+            $used_names[] = $name;
+
+            $clean_layouts[] = array(
+                'label'      => $label,
+                'name'       => $name,
+                'sub_fields' => $this->sanitize_field_definitions(
+                    isset( $raw_layout['sub_fields'] ) ? $raw_layout['sub_fields'] : array()
+                ),
+            );
+        }
+
+        return $clean_layouts;
     }
 
 
