@@ -279,6 +279,89 @@ class MetaFoundry_Field_Renderer {
 
                 break;
 
+            
+            case 'gallery':
+
+                $gallery_ids = is_array( $value ) ? $value : array();
+
+                $preview_size = isset( $field['preview_size'] )
+                    ? sanitize_key( $field['preview_size'] )
+                    : 'thumbnail';
+
+                if ( ! in_array( $preview_size, array( 'thumbnail', 'medium', 'large' ), true ) ) {
+                    $preview_size = 'thumbnail';
+                }
+
+                echo '<div class="mf-gallery-field">';
+
+                // Hidden inputs store the selected attachment IDs.
+                echo '<div class="mf-gallery-inputs" data-input-name="' . esc_attr( $input_name . '[]' ) . '">';
+
+                foreach ( $gallery_ids as $attachment_id ) {
+
+                    $attachment_id = absint( $attachment_id );
+
+                    if ( ! $attachment_id || ! wp_attachment_is_image( $attachment_id ) ) {
+                        continue;
+                    }
+
+                    printf(
+                        '<input type="hidden" name="%1$s[]" value="%2$d" class="mf-gallery-id">',
+                        esc_attr( $input_name ),
+                        $attachment_id
+                    );
+                }
+
+                echo '</div>';
+
+                // Gallery image previews.
+                echo '<div class="mf-gallery-preview">';
+
+                foreach ( $gallery_ids as $attachment_id ) {
+
+                    $attachment_id = absint( $attachment_id );
+
+                    if ( ! $attachment_id || ! wp_attachment_is_image( $attachment_id ) ) {
+                        continue;
+                    }
+
+                    $image_url = wp_get_attachment_image_url(
+                        $attachment_id,
+                        $preview_size
+                    );
+
+                    if ( ! $image_url ) {
+                        continue;
+                    }
+
+                    echo '<div class="mf-gallery-item" data-image-id="' . esc_attr( $attachment_id ) . '">';
+
+                    printf(
+                        '<img src="%1$s" alt="%2$s">',
+                        esc_url( $image_url ),
+                        esc_attr( get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) )
+                    );
+
+                    echo '<span class="mf-gallery-drag dashicons dashicons-move" title="' . esc_attr__( 'Drag to reorder', 'metafoundry' ) . '"></span>';
+
+                    echo '<button type="button" class="mf-gallery-remove" aria-label="' . esc_attr__( 'Remove image', 'metafoundry' ) . '">&times;</button>';
+
+                    echo '</div>';
+                }
+
+                echo '</div>';
+
+                // Add images button.
+                echo '<button type="button" class="button mf-select-gallery">';
+                echo '<span class="dashicons dashicons-images-alt2"></span> ';
+                esc_html_e( 'Add Images', 'metafoundry' );
+                echo '</button>';
+
+                echo '</div>';
+
+                break;
+
+
             case 'link':
 
                 printf(

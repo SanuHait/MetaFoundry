@@ -106,6 +106,25 @@ class MetaFoundry_Field_Sanitizer {
 
                 return absint( $value );
 
+            case 'gallery':
+
+                if ( ! is_array( $value ) ) {
+                    return array();
+                }
+
+                $gallery_ids = array();
+
+                foreach ( $value as $attachment_id ) {
+
+                    $attachment_id = absint( $attachment_id );
+
+                    if ( $attachment_id && wp_attachment_is_image( $attachment_id ) ) {
+                        $gallery_ids[] = $attachment_id;
+                    }
+                }
+
+                return array_values( array_unique( $gallery_ids ) );
+
             case 'checkbox':
 
                 if ( ! is_array( $value ) ) {

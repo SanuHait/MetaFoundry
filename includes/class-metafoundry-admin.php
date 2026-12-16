@@ -20,6 +20,7 @@ class MetaFoundry_Admin {
         'url'      => 'URL',
         'wysiwyg'  => 'WYSIWYG',
         'image'    => 'Image',
+        'gallery' => 'Gallery',
         'select'   => 'Select',
         'checkbox' => 'Checkbox',
         'radio'    => 'Radio',
@@ -503,6 +504,7 @@ class MetaFoundry_Admin {
             'required'     => 0,
             'choices'      => '',
             'return_format' => 'id',
+            'preview_size' => 'thumbnail',
             'sub_fields'   => array(),
         );
 
@@ -648,6 +650,59 @@ class MetaFoundry_Admin {
                         <span class="description">
                             Choose the format returned by the MetaFoundry template API.
                         </span>
+
+                    </p>
+
+                    <p class="mf-full-width mf-gallery-settings"
+                        <?php echo 'gallery' === $field['type'] ? '' : 'hidden'; ?>>
+
+                        <label>Return Format</label>
+
+                        <select
+                            class="widefat mf-gallery-return-format"
+                            name="<?php echo esc_attr( $prefix . '[return_format]' ); ?>">
+
+                            <option value="id"
+                                <?php selected( $field['return_format'], 'id' ); ?>>
+                                Image IDs
+                            </option>
+
+                            <option value="url"
+                                <?php selected( $field['return_format'], 'url' ); ?>>
+                                Image URLs
+                            </option>
+
+                            <option value="array"
+                                <?php selected( $field['return_format'], 'array' ); ?>>
+                                Image Array
+                            </option>
+
+                        </select>
+
+                        <br><br>
+
+                        <label>Preview Size</label>
+
+                        <select
+                            class="widefat"
+                            name="<?php echo esc_attr( $prefix . '[preview_size]' ); ?>">
+
+                            <option value="thumbnail"
+                                <?php selected( $field['preview_size'], 'thumbnail' ); ?>>
+                                Thumbnail
+                            </option>
+
+                            <option value="medium"
+                                <?php selected( $field['preview_size'], 'medium' ); ?>>
+                                Medium
+                            </option>
+
+                            <option value="large"
+                                <?php selected( $field['preview_size'], 'large' ); ?>>
+                                Large
+                            </option>
+
+                        </select>
 
                     </p>
 
@@ -815,8 +870,17 @@ class MetaFoundry_Admin {
                 'choices' => isset( $raw_field['choices'] )
                     ? sanitize_textarea_field( $raw_field['choices'] )
                     : '',
+
+                'preview_size' => isset( $raw_field['preview_size'] ) &&
+                    in_array(
+                        $raw_field['preview_size'],
+                        array( 'thumbnail', 'medium', 'large' ),
+                        true
+                    )
+                        ? $raw_field['preview_size']
+                        : 'thumbnail',
                 'return_format' => (
-                    'image' === $type &&
+                    in_array( $type, array( 'image', 'gallery' ), true ) &&
                     isset( $raw_field['return_format'] ) &&
                     in_array(
                         $raw_field['return_format'],

@@ -211,12 +211,16 @@ jQuery(function ($) {
 
         const isRepeater = type === 'repeater';
         const isImage = type === 'image';
+        const isGallery = type === 'gallery';
 
         $row.find('> .mf-field-row-content > .mf-field-grid > .mf-choices-wrap')
             .prop('hidden', !showChoices);
 
         $row.find('> .mf-field-row-content > .mf-field-grid > .mf-image-settings')
             .prop('hidden', !isImage);
+
+        $row.find('> .mf-field-row-content > .mf-field-grid > .mf-gallery-settings')
+            .prop('hidden', !isGallery);
 
         $row.find('> .mf-field-row-content > .mf-sub-fields-wrap')
             .prop('hidden', !isRepeater);

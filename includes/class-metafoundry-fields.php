@@ -74,7 +74,7 @@ class MetaFoundry_Fields {
         wp_enqueue_script(
             'metafoundry-media-picker',
             METAF_URL . 'admin/assets/js/media-picker.js',
-            array( 'jquery' ),
+            array( 'jquery' , 'jquery-ui-sortable'),
             filemtime( METAF_PATH . 'admin/assets/js/media-picker.js' ),
             true
         );

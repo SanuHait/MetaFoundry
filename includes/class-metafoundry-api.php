@@ -88,28 +88,56 @@ if ( ! function_exists( 'mf_format_image_value' ) ) {
  */
 if ( ! function_exists( 'mf_format_field_value' ) ) {
 
-    function mf_format_field_value( $field, $value ) {
+    function mf_format_field_value( $field, $value, $return_format = '' ) {
 
         if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
             return $value;
         }
 
-        // Format image fields.
-        if ( 'image' === $field['type'] ) {
+        $field_type = sanitize_key( $field['type'] );
 
+        if ( ! in_array( $return_format, array( 'id', 'url', 'array' ), true ) ) {
             $return_format = isset( $field['return_format'] )
-                ? $field['return_format']
+                ? sanitize_key( $field['return_format'] )
                 : 'id';
+        }
 
-            return mf_format_image_value(
-                $value,
-                $return_format
-            );
+        if ( ! in_array( $return_format, array( 'id', 'url', 'array' ), true ) ) {
+            $return_format = 'id';
+        }
+
+        // Format image fields.
+        if ( 'image' === $field_type ) {
+            return mf_format_image_value( $value, $return_format );
+        }
+
+        // Format gallery fields as a list of image values.
+        if ( 'gallery' === $field_type ) {
+
+            if ( ! is_array( $value ) ) {
+                return array();
+            }
+
+            $formatted_gallery = array();
+
+            foreach ( $value as $attachment_id ) {
+
+                $formatted_value = mf_format_image_value(
+                    $attachment_id,
+                    $return_format
+                );
+
+                if ( false !== $formatted_value ) {
+                    $formatted_gallery[] = $formatted_value;
+                }
+            }
+
+            return $formatted_gallery;
         }
 
         // Format image fields inside repeater rows.
         if (
-            'repeater' === $field['type'] &&
+            'repeater' === $field_type &&
             is_array( $value ) &&
             ! empty( $field['sub_fields'] ) &&
             is_array( $field['sub_fields'] )
@@ -134,7 +162,8 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
                         $value[ $row_index ][ $sub_name ] =
                             mf_format_field_value(
                                 $sub_field,
-                                $row[ $sub_name ]
+                                $row[ $sub_name ],
+                                ''
                             );
                     }
                 }
@@ -149,11 +178,12 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
  * Retrieve all configured field values for a post.
  *
  * @param int|null $post_id Post ID.
+ * @param array    $options Optional return-format overrides.
  * @return array
  */
 if ( ! function_exists( 'mf_get_fields' ) ) {
 
-    function mf_get_fields( $post_id = null ) {
+    function mf_get_fields( $post_id = null, $options = array() ) {
 
         if ( null === $post_id ) {
             $post_id = get_the_ID();
@@ -205,9 +235,14 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
                     true
                 );
 
+                $return_format = isset( $options['return_format'] )
+                    ? sanitize_key( $options['return_format'] )
+                    : '';
+
                 $values[ $name ] = mf_format_field_value(
                     $field,
-                    $raw_value
+                    $raw_value,
+                    $return_format
                 );
             }
         }
@@ -221,13 +256,14 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
  *
  * @param string   $field_name Field name.
  * @param int|null $post_id    Post ID.
+ * @param array    $options    Optional return-format overrides.
  * @return mixed
  */
 if ( ! function_exists( 'mf_get_field' ) ) {
 
-    function mf_get_field( $field_name, $post_id = null ) {
+    function mf_get_field( $field_name, $post_id = null, $options = array() ) {
 
-        $fields = mf_get_fields( $post_id );
+        $fields = mf_get_fields( $post_id, $options );
 
         $field_name = sanitize_key( $field_name );
 
