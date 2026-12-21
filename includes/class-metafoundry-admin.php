@@ -509,9 +509,28 @@ class MetaFoundry_Admin {
             'preview_size' => 'thumbnail',
             'sub_fields'   => array(),
             'layouts'      => array(),
+            'conditional_logic' => array(
+                'enabled' => 0,
+                'logic'   => 'all',
+                'rules'   => array(),
+            ),
         );
 
         $field = wp_parse_args( $field, $defaults );
+        $conditional_logic = wp_parse_args(
+            is_array( $field['conditional_logic'] )
+                ? $field['conditional_logic']
+                : array(),
+            array(
+                'enabled' => 0,
+                'logic'   => 'all',
+                'rules'   => array(),
+            )
+        );
+
+        $conditional_rules = is_array( $conditional_logic['rules'] )
+            ? $conditional_logic['rules']
+            : array();
 
         $index_token = '__INDEX_' . absint( $depth ) . '__';
 
@@ -719,6 +738,167 @@ class MetaFoundry_Admin {
                     </p>
 
                 </div>
+                <div class="mf-conditional-logic">
+
+                <hr>
+
+                <h4><?php esc_html_e( 'Conditional Logic', 'metafoundry' ); ?></h4>
+
+                <label>
+                    <input
+                        type="checkbox"
+                        class="mf-conditional-enabled"
+                        name="<?php echo esc_attr( $prefix . '[conditional_logic][enabled]' ); ?>"
+                        value="1"
+                        <?php checked( ! empty( $conditional_logic['enabled'] ) ); ?>
+                    >
+                    Enable Conditional Logic
+                </label>
+
+                <div class="mf-conditional-settings"
+                    <?php echo ! empty( $conditional_logic['enabled'] ) ? '' : 'hidden'; ?>>
+
+                    <p>
+                        <label>Show this field when</label>
+
+                        <select
+                            class="widefat mf-conditional-logic-type"
+                            name="<?php echo esc_attr( $prefix . '[conditional_logic][logic]' ); ?>">
+
+                            <option value="all" <?php selected( $conditional_logic['logic'], 'all' ); ?>>
+                                All conditions match (AND)
+                            </option>
+
+                            <option value="any" <?php selected( $conditional_logic['logic'], 'any' ); ?>>
+                                Any condition matches (OR)
+                            </option>
+
+                        </select>
+                    </p>
+
+                    <div class="mf-conditional-rules">
+
+                        <?php foreach ( $conditional_rules as $rule_index => $rule ) : ?>
+
+                            <?php
+                            $rule = wp_parse_args(
+                                $rule,
+                                array(
+                                    'field'    => '',
+                                    'operator' => 'has_value',
+                                    'value'    => '',
+                                )
+                            );
+                            ?>
+
+                            <div class="mf-conditional-rule">
+
+                                <p>
+                                    <label>Field Name</label>
+                                    <input
+                                        type="text"
+                                        class="widefat"
+                                        name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][' . $rule_index . '][field]' ); ?>"
+                                        value="<?php echo esc_attr( $rule['field'] ); ?>"
+                                        placeholder="e.g. enable_button">
+                                </p>
+
+                                <p>
+                                    <label>Operator</label>
+
+                                    <select
+                                        class="widefat mf-conditional-operator"
+                                        name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][' . $rule_index . '][operator]' ); ?>">
+
+                                        <option value="has_value" <?php selected( $rule['operator'], 'has_value' ); ?>>Has any value</option>
+                                        <option value="has_no_value" <?php selected( $rule['operator'], 'has_no_value' ); ?>>Has no value</option>
+                                        <option value="matches_pattern" <?php selected( $rule['operator'], 'matches_pattern' ); ?>>Value matches pattern</option>
+                                        <option value="contains" <?php selected( $rule['operator'], 'contains' ); ?>>Value contains</option>
+                                        <option value="not_contains" <?php selected( $rule['operator'], 'not_contains' ); ?>>Value does not contain</option>
+                                        <option value="equals" <?php selected( $rule['operator'], 'equals' ); ?>>Equals</option>
+                                        <option value="not_equals" <?php selected( $rule['operator'], 'not_equals' ); ?>>Does not equal</option>
+                                        <option value="greater_than" <?php selected( $rule['operator'], 'greater_than' ); ?>>Greater than</option>
+                                        <option value="less_than" <?php selected( $rule['operator'], 'less_than' ); ?>>Less than</option>
+
+                                    </select>
+                                </p>
+
+                                <p class="mf-conditional-value-wrap"
+                                    <?php echo in_array( $rule['operator'], array( 'has_value', 'has_no_value' ), true ) ? 'hidden' : ''; ?>>
+
+                                    <label>Comparison Value</label>
+
+                                    <input
+                                        type="text"
+                                        class="widefat mf-conditional-value"
+                                        name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][' . $rule_index . '][value]' ); ?>"
+                                        value="<?php echo esc_attr( $rule['value'] ); ?>"
+                                        placeholder="Enter comparison value">
+
+                                </p>
+
+                                <button type="button" class="button-link-delete mf-remove-condition">
+                                    Remove Condition
+                                </button>
+
+                                <hr>
+
+                            </div>
+
+                        <?php endforeach; ?>
+
+                    </div>
+
+                    <template class="mf-conditional-rule-template">
+                        <div class="mf-conditional-rule">
+
+                            <p>
+                                <label>Field Name</label>
+                                <input type="text" class="widefat"
+                                    name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][__RULE_INDEX__][field]' ); ?>"
+                                    placeholder="e.g. enable_button">
+                            </p>
+
+                            <p>
+                                <label>Operator</label>
+                                <select class="widefat mf-conditional-operator"
+                                    name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][__RULE_INDEX__][operator]' ); ?>">
+
+                                    <option value="has_value">Has any value</option>
+                                    <option value="has_no_value">Has no value</option>
+                                    <option value="matches_pattern">Value matches pattern</option>
+                                    <option value="contains">Value contains</option>
+                                    <option value="not_contains">Value does not contain</option>
+                                    <option value="equals">Equals</option>
+                                    <option value="not_equals">Does not equal</option>
+                                    <option value="greater_than">Greater than</option>
+                                    <option value="less_than">Less than</option>
+
+                                </select>
+                            </p>
+
+                            <p class="mf-conditional-value-wrap" hidden>
+                                <label>Comparison Value</label>
+                                <input type="text" class="widefat mf-conditional-value"
+                                    name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][__RULE_INDEX__][value]' ); ?>"
+                                    placeholder="Enter comparison value">
+                            </p>
+
+                            <button type="button" class="button-link-delete mf-remove-condition">
+                                Remove Condition
+                            </button>
+
+                            <hr>
+
+                        </div>
+                    </template>
+
+                    <button type="button" class="button mf-add-condition">
+                        + Add Condition
+                    </button>
+
+                </div>
+            </div>
 
                 
                 <?php if ( $depth < 4 ) : ?>
@@ -1037,6 +1217,63 @@ class MetaFoundry_Admin {
                     isset( $raw_field['layouts'] ) ? $raw_field['layouts'] : array()
                 );
             }
+            // Sanitize Conditional Logic configuration.
+            $raw_logic = isset( $raw_field['conditional_logic'] )
+                && is_array( $raw_field['conditional_logic'] )
+                    ? $raw_field['conditional_logic']
+                    : array();
+
+            $allowed_operators = array(
+                'has_value',
+                'has_no_value',
+                'matches_pattern',
+                'contains',
+                'not_contains',
+                'equals',
+                'not_equals',
+                'greater_than',
+                'less_than',
+            );
+
+            $clean_rules = array();
+
+            if ( ! empty( $raw_logic['rules'] ) && is_array( $raw_logic['rules'] ) ) {
+
+                foreach ( $raw_logic['rules'] as $raw_rule ) {
+
+                    if ( ! is_array( $raw_rule ) ) {
+                        continue;
+                    }
+
+                    $rule_field = isset( $raw_rule['field'] )
+                        ? sanitize_key( $raw_rule['field'] )
+                        : '';
+
+                    $operator = isset( $raw_rule['operator'] )
+                        ? sanitize_key( $raw_rule['operator'] )
+                        : 'has_value';
+
+                    if ( '' === $rule_field || ! in_array( $operator, $allowed_operators, true ) ) {
+                        continue;
+                    }
+
+                    $clean_rules[] = array(
+                        'field'    => $rule_field,
+                        'operator' => $operator,
+                        'value'    => isset( $raw_rule['value'] )
+                            ? sanitize_text_field( $raw_rule['value'] )
+                            : '',
+                    );
+                }
+            }
+
+            $clean_field['conditional_logic'] = array(
+                'enabled' => ! empty( $raw_logic['enabled'] ) ? 1 : 0,
+                'logic'   => isset( $raw_logic['logic'] ) && 'any' === $raw_logic['logic']
+                    ? 'any'
+                    : 'all',
+                'rules'   => $clean_rules,
+            );
 
             $clean_fields[] = $clean_field;
         }

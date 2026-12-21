@@ -90,6 +90,13 @@ class MetaFoundry_Fields {
             filemtime( METAF_PATH . 'admin/assets/js/field-editor.js' ),
             true
         );
+        wp_enqueue_script(
+            'metafoundry-conditional-logic',
+            METAF_URL . 'admin/assets/js/conditional-logic.js',
+            array( 'jquery' ),
+            filemtime( METAF_PATH . 'admin/assets/js/conditional-logic.js' ),
+            true
+        );
     }
 
     /**

@@ -40,6 +40,13 @@ class MetaFoundry_Field_Renderer {
 
         $required = ! empty( $field['required'] );
 
+        $conditional_logic = isset( $field['conditional_logic'] )
+            && is_array( $field['conditional_logic'] )
+                ? $field['conditional_logic']
+                : array();
+
+        $has_conditional_logic = ! empty( $conditional_logic['enabled'] );
+
         // Delegate repeater fields to the dedicated repeater class.
         if ( 'repeater' === $type ) {
 
@@ -109,7 +116,12 @@ class MetaFoundry_Field_Renderer {
             }
         }
 
-        echo '<div class="mf-editor-field" style="margin-bottom:20px;">';
+        echo '<div class="mf-editor-field"'
+        . ' data-mf-field-name="' . esc_attr( $name ) . '"'
+        . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
+        . ' data-mf-conditional="' . ( $has_conditional_logic ? '1' : '0' ) . '"'
+        . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '"'
+        . ' style="margin-bottom:20px;">';
 
         echo '<label for="' . esc_attr( $input_id ) . '" style="display:block;font-weight:600;margin-bottom:7px;">';
 

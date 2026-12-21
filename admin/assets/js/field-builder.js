@@ -304,6 +304,114 @@ jQuery(function ($) {
         $row.find('> .mf-field-row-content > .mf-flexible-layouts-wrap')
             .prop('hidden', !hasLayouts);
     });
+    
+    /**
+     * Toggle Conditional Logic settings.
+     */
+    $(document).on('change', '.mf-conditional-enabled', function () {
+        const $row = $(this).closest('.mf-field-row');
+
+        $row.find('> .mf-field-row-content > .mf-conditional-logic > .mf-conditional-settings')
+            .prop('hidden', !this.checked);
+    });
+
+    /**
+     * Generate the next condition index.
+     */
+    function getNextConditionIndex($container) {
+        let maxIndex = -1;
+
+        $container.children('.mf-conditional-rule').each(function () {
+            const $input = $(this).find('input[name*="[field]"]').first();
+            const name = $input.attr('name') || '';
+
+            const match = name.match(/\[rules\]\[(\d+)\]/);
+
+            if (match) {
+                maxIndex = Math.max(maxIndex, parseInt(match[1], 10));
+            }
+        });
+
+        return maxIndex + 1;
+    }
+
+    /**
+     * Reindex condition names after removal.
+     */
+    function reindexConditions($container) {
+        $container.children('.mf-conditional-rule').each(function (index) {
+            const $rule = $(this);
+
+            $rule.find('[name]').each(function () {
+                const name = $(this).attr('name');
+
+                if (name) {
+                    $(this).attr(
+                        'name',
+                        name.replace(
+                            /\[rules\]\[\d+\]/,
+                            '[rules][' + index + ']'
+                        )
+                    );
+                }
+            });
+        });
+    }
+
+    /**
+     * Add a new conditional rule.
+     */
+    $(document).on('click', '.mf-add-condition', function () {
+        const $settings = $(this).closest('.mf-conditional-settings');
+        const $container = $settings.children('.mf-conditional-rules');
+        const $template = $settings.children('.mf-conditional-rule-template');
+
+        if (!$container.length || !$template.length) {
+            return;
+        }
+
+        const index = getNextConditionIndex($container);
+
+        const html = $template.html().replace(
+            /__RULE_INDEX__/g,
+            index
+        );
+
+        const $rule = $(html);
+
+        $container.append($rule);
+
+        $rule.find('input[name*="[field]"]').trigger('focus');
+    });
+
+    /**
+     * Remove a conditional rule.
+     */
+    $(document).on('click', '.mf-remove-condition', function () {
+        const $container = $(this).closest('.mf-conditional-rules');
+
+        $(this).closest('.mf-conditional-rule').remove();
+
+        reindexConditions($container);
+    });
+
+    /**
+     * Show or hide comparison value based on the selected operator.
+     */
+    $(document).on('change', '.mf-conditional-operator', function () {
+        const operator = $(this).val();
+
+        const requiresValue = ![
+            'has_value',
+            'has_no_value'
+        ].includes(operator);
+
+        $(this)
+            .closest('.mf-conditional-rule')
+            .find('.mf-conditional-value-wrap')
+            .prop('hidden', !requiresValue);
+    });
+
 
     /**
      * Drag and drop sorting.
