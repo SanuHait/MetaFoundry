@@ -28,6 +28,31 @@ class MetaFoundry_Repeater {
 
         $rows = is_array( $value ) ? $value : array();
 
+        $required = ! empty( $field['required'] );
+
+        $validation = isset( $field['validation'] )
+            && is_array( $field['validation'] )
+                ? $field['validation']
+                : array();
+
+        $validation = wp_parse_args(
+            $validation,
+            array(
+                'min_length'       => '',
+                'max_length'       => '',
+                'min_value'        => '',
+                'max_value'        => '',
+                'email_validation' => 0,
+                'url_validation'   => 0,
+                'error_message'    => '',
+            )
+        );
+
+        $conditional_logic = isset( $field['conditional_logic'] )
+            && is_array( $field['conditional_logic'] )
+                ? $field['conditional_logic']
+                : array();
+
         // Generate a unique index token for this repeater instance.
         $token_seed = preg_replace(
             '/[^A-Za-z0-9_]/',
@@ -40,6 +65,14 @@ class MetaFoundry_Repeater {
         $label = isset( $field['label'] )
             ? $field['label']
             : __( 'Repeater', 'metafoundry' );
+
+        echo '<div class="mf-editor-field mf-editor-repeater-field"'
+            . ' data-mf-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
+            . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
+            . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
+            . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+            . ' data-mf-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
+            . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
 
         echo '<div class="mf-repeater" data-index-token="' . esc_attr( $index_token ) . '">';
 
@@ -85,6 +118,8 @@ class MetaFoundry_Repeater {
         echo '<span class="dashicons dashicons-plus-alt2"></span> ';
         esc_html_e( 'Add Row', 'metafoundry' );
         echo '</button>';
+
+        echo '</div>';
 
         echo '</div>';
     }

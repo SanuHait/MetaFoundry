@@ -514,9 +514,32 @@ class MetaFoundry_Admin {
                 'logic'   => 'all',
                 'rules'   => array(),
             ),
+            'validation' => array(
+                'min_length'       => '',
+                'max_length'       => '',
+                'min_value'        => '',
+                'max_value'        => '',
+                'email_validation' => 0,
+                'url_validation'   => 0,
+                'error_message'    => '',
+            ),
         );
 
         $field = wp_parse_args( $field, $defaults );
+        $validation = wp_parse_args(
+            is_array( $field['validation'] )
+                ? $field['validation']
+                : array(),
+            array(
+                'min_length'       => '',
+                'max_length'       => '',
+                'min_value'        => '',
+                'max_value'        => '',
+                'email_validation' => 0,
+                'url_validation'   => 0,
+                'error_message'    => '',
+            )
+        );
         $conditional_logic = wp_parse_args(
             is_array( $field['conditional_logic'] )
                 ? $field['conditional_logic']
@@ -738,6 +761,124 @@ class MetaFoundry_Admin {
                     </p>
 
                 </div>
+
+                <div class="mf-validation-settings">
+
+                    <hr>
+
+                    <h4><?php esc_html_e( 'Field Validation', 'metafoundry' ); ?></h4>
+
+                    <div class="mf-validation-length-settings"
+                        <?php echo in_array( $field['type'], array( 'text', 'textarea' ), true ) ? '' : 'hidden'; ?>>
+
+                        <div class="mf-field-grid">
+
+                            <p>
+                                <label><?php esc_html_e( 'Minimum Length', 'metafoundry' ); ?></label>
+
+                                <input
+                                    type="number"
+                                    min="0"
+                                    class="widefat"
+                                    name="<?php echo esc_attr( $prefix . '[validation][min_length]' ); ?>"
+                                    value="<?php echo esc_attr( $validation['min_length'] ); ?>"
+                                    placeholder="e.g. 3">
+                            </p>
+
+                            <p>
+                                <label><?php esc_html_e( 'Maximum Length', 'metafoundry' ); ?></label>
+
+                                <input
+                                    type="number"
+                                    min="0"
+                                    class="widefat"
+                                    name="<?php echo esc_attr( $prefix . '[validation][max_length]' ); ?>"
+                                    value="<?php echo esc_attr( $validation['max_length'] ); ?>"
+                                    placeholder="e.g. 100">
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mf-validation-number-settings"
+                        <?php echo 'number' === $field['type'] ? '' : 'hidden'; ?>>
+
+                        <div class="mf-field-grid">
+
+                            <p>
+                                <label><?php esc_html_e( 'Minimum Value', 'metafoundry' ); ?></label>
+
+                                <input
+                                    type="number"
+                                    step="any"
+                                    class="widefat"
+                                    name="<?php echo esc_attr( $prefix . '[validation][min_value]' ); ?>"
+                                    value="<?php echo esc_attr( $validation['min_value'] ); ?>"
+                                    placeholder="e.g. 18">
+                            </p>
+
+                            <p>
+                                <label><?php esc_html_e( 'Maximum Value', 'metafoundry' ); ?></label>
+
+                                <input
+                                    type="number"
+                                    step="any"
+                                    class="widefat"
+                                    name="<?php echo esc_attr( $prefix . '[validation][max_value]' ); ?>"
+                                    value="<?php echo esc_attr( $validation['max_value'] ); ?>"
+                                    placeholder="e.g. 100">
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="mf-validation-email-settings"
+                        <?php echo 'email' === $field['type'] ? '' : 'hidden'; ?>>
+
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="<?php echo esc_attr( $prefix . '[validation][email_validation]' ); ?>"
+                                value="1"
+                                <?php checked( ! empty( $validation['email_validation'] ) ); ?>>
+
+                            <?php esc_html_e( 'Validate email address', 'metafoundry' ); ?>
+                        </label>
+
+                    </div>
+
+                    <div class="mf-validation-url-settings"
+                        <?php echo 'url' === $field['type'] ? '' : 'hidden'; ?>>
+
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="<?php echo esc_attr( $prefix . '[validation][url_validation]' ); ?>"
+                                value="1"
+                                <?php checked( ! empty( $validation['url_validation'] ) ); ?>>
+
+                            <?php esc_html_e( 'Validate URL', 'metafoundry' ); ?>
+                        </label>
+
+                    </div>
+
+                    <p class="mf-full-width">
+
+                        <label><?php esc_html_e( 'Custom Error Message', 'metafoundry' ); ?></label>
+
+                        <input
+                            type="text"
+                            class="widefat"
+                            name="<?php echo esc_attr( $prefix . '[validation][error_message]' ); ?>"
+                            value="<?php echo esc_attr( $validation['error_message'] ); ?>"
+                            placeholder="Please enter a valid value.">
+
+                    </p>
+
+                </div>
+
                 <div class="mf-conditional-logic">
 
                 <hr>
@@ -1200,6 +1341,47 @@ class MetaFoundry_Admin {
                     ? $raw_field['return_format']
                     : 'id',
             );
+
+            /**
+             * Sanitize field validation settings.
+             */
+            $raw_validation = isset( $raw_field['validation'] )
+                && is_array( $raw_field['validation'] )
+                    ? $raw_field['validation']
+                    : array();
+
+            $min_length = isset( $raw_validation['min_length'] )
+                && '' !== $raw_validation['min_length']
+                    ? absint( $raw_validation['min_length'] )
+                    : '';
+
+            $max_length = isset( $raw_validation['max_length'] )
+                && '' !== $raw_validation['max_length']
+                    ? absint( $raw_validation['max_length'] )
+                    : '';
+
+            $min_value = isset( $raw_validation['min_value'] )
+                && is_numeric( $raw_validation['min_value'] )
+                    ? (string) $raw_validation['min_value']
+                    : '';
+
+            $max_value = isset( $raw_validation['max_value'] )
+                && is_numeric( $raw_validation['max_value'] )
+                    ? (string) $raw_validation['max_value']
+                    : '';
+
+            $clean_field['validation'] = array(
+                'min_length'       => $min_length,
+                'max_length'       => $max_length,
+                'min_value'        => $min_value,
+                'max_value'        => $max_value,
+                'email_validation' => ! empty( $raw_validation['email_validation'] ) ? 1 : 0,
+                'url_validation'   => ! empty( $raw_validation['url_validation'] ) ? 1 : 0,
+                'error_message'    => isset( $raw_validation['error_message'] )
+                    ? sanitize_text_field( $raw_validation['error_message'] )
+                    : '',
+            );
+
 
             // Recursively sanitize Group and Repeater subfields.
             if ( in_array( $type, array( 'group', 'repeater' ), true ) ) {

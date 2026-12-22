@@ -25,8 +25,41 @@ class MetaFoundry_Flexible_Content {
             : array();
         $rows = is_array( $value ) ? $value : array();
 
+        $required = ! empty( $field['required'] );
+
+        $validation = isset( $field['validation'] )
+            && is_array( $field['validation'] )
+                ? $field['validation']
+                : array();
+
+        $validation = wp_parse_args(
+            $validation,
+            array(
+                'min_length'       => '',
+                'max_length'       => '',
+                'min_value'        => '',
+                'max_value'        => '',
+                'email_validation' => 0,
+                'url_validation'   => 0,
+                'error_message'    => '',
+            )
+        );
+
+        $conditional_logic = isset( $field['conditional_logic'] )
+            && is_array( $field['conditional_logic'] )
+                ? $field['conditional_logic']
+                : array();
+
         $token_seed  = preg_replace( '/[^A-Za-z0-9_]/', '_', $input_id );
         $index_token = '__MF_FLEX_INDEX_' . $token_seed . '__';
+
+        echo '<div class="mf-editor-field mf-editor-flexible-field"'
+            . ' data-mf-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
+            . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
+            . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
+            . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+            . ' data-mf-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
+            . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
 
         echo '<div class="mf-flexible-content" data-index-token="' . esc_attr( $index_token ) . '">';
         echo '<div class="mf-flexible-content-rows">';
@@ -42,6 +75,7 @@ class MetaFoundry_Flexible_Content {
         self::render_row( $layouts, array(), $input_name, $input_id, $index_token );
         echo '</template>';
         echo '<button type="button" class="button mf-add-flexible-row">+ Add Content Block</button>';
+        echo '</div>';
         echo '</div>';
     }
 

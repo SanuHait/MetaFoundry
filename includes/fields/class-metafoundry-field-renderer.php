@@ -40,6 +40,24 @@ class MetaFoundry_Field_Renderer {
 
         $required = ! empty( $field['required'] );
 
+        $validation = isset( $field['validation'] )
+            && is_array( $field['validation'] )
+                ? $field['validation']
+                : array();
+
+        $validation = wp_parse_args(
+            $validation,
+            array(
+                'min_length'       => '',
+                'max_length'       => '',
+                'min_value'        => '',
+                'max_value'        => '',
+                'email_validation' => 0,
+                'url_validation'   => 0,
+                'error_message'    => '',
+            )
+        );
+
         $conditional_logic = isset( $field['conditional_logic'] )
             && is_array( $field['conditional_logic'] )
                 ? $field['conditional_logic']
@@ -119,6 +137,8 @@ class MetaFoundry_Field_Renderer {
         echo '<div class="mf-editor-field"'
         . ' data-mf-field-name="' . esc_attr( $name ) . '"'
         . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
+        . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
+        . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
         . ' data-mf-conditional="' . ( $has_conditional_logic ? '1' : '0' ) . '"'
         . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '"'
         . ' style="margin-bottom:20px;">';
@@ -462,6 +482,38 @@ class MetaFoundry_Field_Renderer {
             ? $field['instructions']
             : '';
 
+        $required = ! empty( $field['required'] );
+
+        $validation = isset( $field['validation'] )
+            && is_array( $field['validation'] )
+                ? $field['validation']
+                : array();
+
+        $validation = wp_parse_args(
+            $validation,
+            array(
+                'min_length'       => '',
+                'max_length'       => '',
+                'min_value'        => '',
+                'max_value'        => '',
+                'email_validation' => 0,
+                'url_validation'   => 0,
+                'error_message'    => '',
+            )
+        );
+
+        $conditional_logic = isset( $field['conditional_logic'] )
+            && is_array( $field['conditional_logic'] )
+                ? $field['conditional_logic']
+                : array();
+
+        echo '<div class="mf-editor-field mf-editor-group-field"'
+            . ' data-mf-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
+            . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
+            . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+            . ' data-mf-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
+            . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
+
         echo '<div class="mf-group-field">';
 
         echo '<div class="mf-group-heading">';
@@ -506,6 +558,7 @@ class MetaFoundry_Field_Renderer {
             );
         }
 
+        echo '</div>';
         echo '</div>';
         echo '</div>';
     }

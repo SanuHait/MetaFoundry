@@ -581,3 +581,32 @@
 .mf-group-fields {
     padding-left: 12px;
 }
+/* MetaFoundry Field Validation */
+
+.mf-editor-field.mf-field-invalid {
+    position: relative;
+}
+
+.mf-editor-field.mf-field-invalid input:not([type="checkbox"]):not([type="radio"]),
+.mf-editor-field.mf-field-invalid textarea,
+.mf-editor-field.mf-field-invalid select {
+    border-color: #d63638 !important;
+    box-shadow: 0 0 0 1px #d63638 !important;
+}
+
+.mf-editor-field.mf-field-invalid .wp-editor-container {
+    border: 1px solid #d63638 !important;
+}
+
+.mf-validation-error {
+    color: #d63638;
+    font-size: 12px;
+    margin-top: 6px;
+    line-height: 1.5;
+}
+
+.mf-editor-field.mf-field-invalid input[type="checkbox"],
+.mf-editor-field.mf-field-invalid input[type="radio"] {
+    outline: 1px solid #d63638;
+    outline-offset: 2px;
+}

@@ -41,6 +41,11 @@ class MetaFoundry_Fields {
             'admin_enqueue_scripts',
             array( $this, 'enqueue_media_assets' )
         );
+
+        add_action(
+            'admin_notices',
+            array( $this, 'display_validation_errors' )
+        );
     }
 
     /**
@@ -97,6 +102,54 @@ class MetaFoundry_Fields {
             filemtime( METAF_PATH . 'admin/assets/js/conditional-logic.js' ),
             true
         );
+        wp_enqueue_script(
+            'metafoundry-field-validation',
+            METAF_URL . 'admin/assets/js/field-validation.js',
+            array( 'jquery', 'wp-editor' ),
+            filemtime( METAF_PATH . 'admin/assets/js/field-validation.js' ),
+            true
+        );
+    }
+
+    /**
+     * Display MetaFoundry validation errors.
+     */
+    public function display_validation_errors() {
+
+        global $pagenow;
+
+        if ( ! in_array( $pagenow, array( 'post.php', 'post-new.php' ), true ) ) {
+            return;
+        }
+
+        $post_id = isset( $_GET['post'] )
+            ? absint( $_GET['post'] )
+            : 0;
+
+        if ( ! $post_id ) {
+            return;
+        }
+
+        $transient_key = 'mf_validation_errors_' . get_current_user_id() . '_' . $post_id;
+
+        $errors = get_transient( $transient_key );
+
+        if ( empty( $errors ) || ! is_array( $errors ) ) {
+            return;
+        }
+
+        delete_transient( $transient_key );
+
+        echo '<div class="notice notice-error is-dismissible">';
+        echo '<p><strong>' . esc_html__( 'MetaFoundry validation failed:', 'metafoundry' ) . '</strong></p>';
+        echo '<ul>';
+
+        foreach ( $errors as $error ) {
+            echo '<li>' . esc_html( $error ) . '</li>';
+        }
+
+        echo '</ul>';
+        echo '</div>';
     }
 
     /**
@@ -212,6 +265,664 @@ class MetaFoundry_Fields {
             $input_id
         );
     }
+
+    /**
+     * Determine whether a field's conditional rules are satisfied.
+     *
+     * @param array $field     Field configuration.
+     * @param array $submitted Submitted field values.
+     * @return bool
+     */
+    private function should_validate_field( $field, $submitted ) {
+
+        $conditions = isset( $field['conditional_logic'] )
+            && is_array( $field['conditional_logic'] )
+                ? $field['conditional_logic']
+                : array();
+
+        // Fields without conditional logic should always be validated.
+        if ( empty( $conditions['enabled'] ) ) {
+            return true;
+        }
+
+        $rules = isset( $conditions['rules'] )
+            && is_array( $conditions['rules'] )
+                ? $conditions['rules']
+                : array();
+
+        if ( empty( $rules ) ) {
+            return true;
+        }
+
+        $results = array();
+
+        foreach ( $rules as $rule ) {
+
+            $controller = isset( $rule['field'] )
+                ? sanitize_key( $rule['field'] )
+                : '';
+
+            $operator = isset( $rule['operator'] )
+                ? sanitize_key( $rule['operator'] )
+                : '';
+
+            $expected = isset( $rule['value'] )
+                ? (string) $rule['value']
+                : '';
+
+            if ( ! $controller ) {
+                $results[] = false;
+                continue;
+            }
+
+            $actual = isset( $submitted[ $controller ] )
+                ? $submitted[ $controller ]
+                : '';
+
+            $actual_string = is_scalar( $actual )
+                ? (string) $actual
+                : '';
+
+            $has_value = is_array( $actual )
+                ? ! empty( $actual )
+                : ( '' !== trim( $actual_string ) );
+
+            switch ( $operator ) {
+
+                case 'has_value':
+                    $matched = $has_value;
+                    break;
+
+                case 'has_no_value':
+                    $matched = ! $has_value;
+                    break;
+
+                case 'equals':
+                    $matched = $actual_string === $expected;
+                    break;
+
+                case 'not_equals':
+                    $matched = $actual_string !== $expected;
+                    break;
+
+                case 'contains':
+                    $matched = is_array( $actual )
+                        ? in_array( $expected, $actual, true )
+                        : false !== strpos( $actual_string, $expected );
+                    break;
+
+                case 'not_contains':
+                    $matched = is_array( $actual )
+                        ? ! in_array( $expected, $actual, true )
+                        : false === strpos( $actual_string, $expected );
+                    break;
+
+                case 'greater_than':
+                    $matched = is_numeric( $actual_string )
+                        && is_numeric( $expected )
+                        && (float) $actual_string > (float) $expected;
+                    break;
+
+                case 'less_than':
+                    $matched = is_numeric( $actual_string )
+                        && is_numeric( $expected )
+                        && (float) $actual_string < (float) $expected;
+                    break;
+
+                case 'matches_pattern':
+                    $matched = false !== @preg_match(
+                        $expected,
+                        $actual_string
+                    );
+                    break;
+
+                default:
+                    $matched = false;
+                    break;
+            }
+
+            $results[] = $matched;
+        }
+
+        $logic = isset( $conditions['logic'] )
+            ? $conditions['logic']
+            : 'all';
+
+        return 'any' === $logic
+            ? in_array( true, $results, true )
+            : ! in_array( false, $results, true );
+    }
+
+    /**
+     * Recursively validate a field and its nested subfields.
+     *
+     * @param array $field Field configuration.
+     * @param mixed $value Submitted value.
+     * @return array Validation errors.
+     */
+    private function validate_nested_field( $field, $value ) {
+
+        $errors = array();
+
+        $type = isset( $field['type'] )
+            ? sanitize_key( $field['type'] )
+            : 'text';
+
+        // Validate the current field.
+        $error = $this->validate_field_value( $field, $value );
+
+        if ( '' !== $error ) {
+            $errors[] = $error;
+        }
+
+        // Group fields.
+        if ( 'group' === $type && is_array( $value ) ) {
+
+            $sub_fields = isset( $field['sub_fields'] )
+                && is_array( $field['sub_fields'] )
+                    ? $field['sub_fields']
+                    : array();
+
+            foreach ( $sub_fields as $sub_field ) {
+
+                if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                    continue;
+                }
+
+                $sub_name = sanitize_key( $sub_field['name'] );
+
+                if ( ! $this->should_validate_field( $sub_field, $value ) ) {
+                    continue;
+                }
+
+                $sub_value = array_key_exists( $sub_name, $value )
+                    ? $value[ $sub_name ]
+                    : '';
+
+                $errors = array_merge(
+                    $errors,
+                    $this->validate_nested_field( $sub_field, $sub_value )
+                );
+            }
+        }
+
+        // Repeater fields.
+        if ( 'repeater' === $type && is_array( $value ) ) {
+
+            $sub_fields = isset( $field['sub_fields'] )
+                && is_array( $field['sub_fields'] )
+                    ? $field['sub_fields']
+                    : array();
+
+            foreach ( $value as $row ) {
+
+                if ( ! is_array( $row ) ) {
+                    continue;
+                }
+
+                foreach ( $sub_fields as $sub_field ) {
+
+                    if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                        continue;
+                    }
+
+                    $sub_name = sanitize_key( $sub_field['name'] );
+
+                    if ( ! $this->should_validate_field( $sub_field, $row ) ) {
+                        continue;
+                    }
+
+                    $sub_value = array_key_exists( $sub_name, $row )
+                        ? $row[ $sub_name ]
+                        : '';
+
+                    $errors = array_merge(
+                        $errors,
+                        $this->validate_nested_field( $sub_field, $sub_value )
+                    );
+                }
+            }
+        }
+
+        // Flexible Content fields.
+        if ( 'flexible_content' === $type && is_array( $value ) ) {
+
+            $layouts = isset( $field['layouts'] )
+                && is_array( $field['layouts'] )
+                    ? $field['layouts']
+                    : array();
+
+            foreach ( $value as $row ) {
+
+                if ( ! is_array( $row ) || empty( $row['acf_fc_layout'] ) ) {
+                    continue;
+                }
+
+                $layout_name = sanitize_key( $row['acf_fc_layout'] );
+                $layout = null;
+
+                foreach ( $layouts as $configured_layout ) {
+
+                    if (
+                        is_array( $configured_layout ) &&
+                        $layout_name === sanitize_key( $configured_layout['name'] ?? '' )
+                    ) {
+                        $layout = $configured_layout;
+                        break;
+                    }
+                }
+
+                if ( ! is_array( $layout ) ) {
+                    continue;
+                }
+
+                $layout_values = isset( $row[ $layout_name ] )
+                    && is_array( $row[ $layout_name ] )
+                        ? $row[ $layout_name ]
+                        : array();
+
+                foreach ( $layout['sub_fields'] ?? array() as $sub_field ) {
+
+                    if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                        continue;
+                    }
+
+                    $sub_name = sanitize_key( $sub_field['name'] );
+
+                    if ( ! $this->should_validate_field( $sub_field, $layout_values ) ) {
+                        continue;
+                    }
+
+                    $sub_value = array_key_exists( $sub_name, $layout_values )
+                        ? $layout_values[ $sub_name ]
+                        : '';
+
+                    $errors = array_merge(
+                        $errors,
+                        $this->validate_nested_field( $sub_field, $sub_value )
+                    );
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Preserve existing values for nested fields hidden by conditional logic.
+     *
+     * @param array $field         Field configuration.
+     * @param mixed $new_value     Newly submitted value.
+     * @param mixed $existing_value Previously saved value.
+     * @return mixed
+     */
+    private function preserve_hidden_nested_values( $field, $new_value, $existing_value ) {
+
+        $type = isset( $field['type'] )
+            ? sanitize_key( $field['type'] )
+            : 'text';
+
+        // Group fields.
+        if ( 'group' === $type && is_array( $new_value ) ) {
+
+            $existing_value = is_array( $existing_value )
+                ? $existing_value
+                : array();
+
+            foreach ( $field['sub_fields'] ?? array() as $sub_field ) {
+
+                if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                    continue;
+                }
+
+                $name = sanitize_key( $sub_field['name'] );
+
+                if ( ! $this->should_validate_field( $sub_field, $new_value ) ) {
+
+                    if ( array_key_exists( $name, $existing_value ) ) {
+                        $new_value[ $name ] = $existing_value[ $name ];
+                    } else {
+                        unset( $new_value[ $name ] );
+                    }
+
+                    continue;
+                }
+
+                if ( array_key_exists( $name, $new_value ) ) {
+                    $new_value[ $name ] = $this->preserve_hidden_nested_values(
+                        $sub_field,
+                        $new_value[ $name ],
+                        $existing_value[ $name ] ?? ''
+                    );
+                }
+            }
+        }
+
+        // Repeater fields.
+        if ( 'repeater' === $type && is_array( $new_value ) ) {
+
+            $existing_value = is_array( $existing_value )
+                ? $existing_value
+                : array();
+
+            foreach ( $new_value as $row_index => &$row ) {
+
+                if ( ! is_array( $row ) ) {
+                    continue;
+                }
+
+                $existing_row = isset( $existing_value[ $row_index ] )
+                    && is_array( $existing_value[ $row_index ] )
+                        ? $existing_value[ $row_index ]
+                        : array();
+
+                foreach ( $field['sub_fields'] ?? array() as $sub_field ) {
+
+                    if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                        continue;
+                    }
+
+                    $name = sanitize_key( $sub_field['name'] );
+
+                    if ( ! $this->should_validate_field( $sub_field, $row ) ) {
+
+                        if ( array_key_exists( $name, $existing_row ) ) {
+                            $row[ $name ] = $existing_row[ $name ];
+                        } else {
+                            unset( $row[ $name ] );
+                        }
+
+                        continue;
+                    }
+
+                    if ( array_key_exists( $name, $row ) ) {
+                        $row[ $name ] = $this->preserve_hidden_nested_values(
+                            $sub_field,
+                            $row[ $name ],
+                            $existing_row[ $name ] ?? ''
+                        );
+                    }
+                }
+            }
+
+            unset( $row );
+        }
+
+        // Flexible Content fields.
+        if ( 'flexible_content' === $type && is_array( $new_value ) ) {
+
+            $existing_value = is_array( $existing_value )
+                ? $existing_value
+                : array();
+
+            foreach ( $new_value as $row_index => &$row ) {
+
+                if ( ! is_array( $row ) || empty( $row['acf_fc_layout'] ) ) {
+                    continue;
+                }
+
+                $layout_name = sanitize_key( $row['acf_fc_layout'] );
+                $layout_values = isset( $row[ $layout_name ] )
+                    && is_array( $row[ $layout_name ] )
+                        ? $row[ $layout_name ]
+                        : array();
+
+                $existing_row = $existing_value[ $row_index ] ?? array();
+                $existing_layout = isset( $existing_row[ $layout_name ] )
+                    && is_array( $existing_row[ $layout_name ] )
+                        ? $existing_row[ $layout_name ]
+                        : array();
+
+                foreach ( $field['layouts'] ?? array() as $layout ) {
+
+                    if (
+                        ! is_array( $layout ) ||
+                        $layout_name !== sanitize_key( $layout['name'] ?? '' )
+                    ) {
+                        continue;
+                    }
+
+                    foreach ( $layout['sub_fields'] ?? array() as $sub_field ) {
+
+                        if ( empty( $sub_field['name'] ) || empty( $sub_field['type'] ) ) {
+                            continue;
+                        }
+
+                        $name = sanitize_key( $sub_field['name'] );
+
+                        if ( ! $this->should_validate_field( $sub_field, $layout_values ) ) {
+
+                            if ( array_key_exists( $name, $existing_layout ) ) {
+                                $layout_values[ $name ] = $existing_layout[ $name ];
+                            } else {
+                                unset( $layout_values[ $name ] );
+                            }
+
+                            continue;
+                        }
+
+                        if ( array_key_exists( $name, $layout_values ) ) {
+                            $layout_values[ $name ] = $this->preserve_hidden_nested_values(
+                                $sub_field,
+                                $layout_values[ $name ],
+                                $existing_layout[ $name ] ?? ''
+                            );
+                        }
+                    }
+
+                    break;
+                }
+
+                $row[ $layout_name ] = $layout_values;
+            }
+
+            unset( $row );
+        }
+
+        return $new_value;
+    }
+
+    /**
+     * Determine whether a field value is empty.
+     *
+     * @param array $field Field configuration.
+     * @param mixed $value Submitted value.
+     * @return bool
+     */
+    private function is_field_value_empty( $field, $value ) {
+
+        $type = isset( $field['type'] )
+            ? sanitize_key( $field['type'] )
+            : 'text';
+
+        // Checkbox and Gallery require at least one selected item.
+        if ( in_array( $type, array( 'checkbox', 'gallery' ), true ) ) {
+            return ! is_array( $value ) || empty( $value );
+        }
+
+        // Repeater and Flexible Content require at least one row.
+        if ( in_array( $type, array( 'repeater', 'flexible_content' ), true ) ) {
+            return ! is_array( $value ) || empty( $value );
+        }
+
+        // Group is empty when all its subfields are empty.
+        if ( 'group' === $type ) {
+
+            if ( ! is_array( $value ) ) {
+                return true;
+            }
+
+            foreach ( $field['sub_fields'] ?? array() as $sub_field ) {
+
+                if ( empty( $sub_field['name'] ) ) {
+                    continue;
+                }
+
+                $name = sanitize_key( $sub_field['name'] );
+                $sub_value = $value[ $name ] ?? '';
+
+                if ( ! $this->is_field_value_empty( $sub_field, $sub_value ) ) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Scalar values.
+        return null === $value || (
+            is_scalar( $value ) && '' === trim( (string) $value )
+        );
+    }
+
+    /**
+     * Validate a submitted field value.
+     *
+     * @param array $field Field configuration.
+     * @param mixed $value Submitted value.
+     * @return string Empty string when valid, otherwise an error message.
+     */
+    private function validate_field_value( $field, $value ) {
+
+        $label = ! empty( $field['label'] )
+            ? $field['label']
+            : 'This field';
+
+        $type = isset( $field['type'] )
+            ? sanitize_key( $field['type'] )
+            : 'text';
+
+        $validation = isset( $field['validation'] )
+            && is_array( $field['validation'] )
+                ? $field['validation']
+                : array();
+
+        $custom_message = ! empty( $validation['error_message'] )
+            ? sanitize_text_field( $validation['error_message'] )
+            : '';
+
+        // Determine whether the submitted value is empty.
+        $is_empty = $this->is_field_value_empty(
+            $field,
+            $value
+        );
+
+        // Required validation.
+        if ( ! empty( $field['required'] ) && $is_empty ) {
+            return $custom_message ?: sprintf(
+                '%s is required.',
+                $label
+            );
+        }
+
+        // Optional empty values do not need further validation.
+        if ( $is_empty ) {
+            return '';
+        }
+
+        // Only scalar values are supported by this initial validator.
+        if ( ! is_scalar( $value ) ) {
+            return '';
+        }
+
+        $value = (string) $value;
+
+        // Minimum and maximum length.
+        if ( in_array( $type, array( 'text', 'textarea', 'wysiwyg' ), true ) ) {
+
+            // Remove HTML markup before calculating WYSIWYG content length.
+            $length_value = 'wysiwyg' === $type
+                ? wp_strip_all_tags( $value )
+                : $value;
+
+            $length = function_exists( 'mb_strlen' )
+                ? mb_strlen( $length_value )
+                : strlen( $length_value );
+
+            if (
+                isset( $validation['min_length'] ) &&
+                '' !== (string) $validation['min_length'] &&
+                $length < absint( $validation['min_length'] )
+            ) {
+                return $custom_message ?: sprintf(
+                    '%s must contain at least %d characters.',
+                    $label,
+                    absint( $validation['min_length'] )
+                );
+            }
+
+            if (
+                isset( $validation['max_length'] ) &&
+                '' !== (string) $validation['max_length'] &&
+                $length > absint( $validation['max_length'] )
+            ) {
+                return $custom_message ?: sprintf(
+                    '%s must not exceed %d characters.',
+                    $label,
+                    absint( $validation['max_length'] )
+                );
+            }
+        }
+
+        // Numeric validation.
+        if ( 'number' === $type ) {
+
+            if ( ! is_numeric( $value ) ) {
+                return $custom_message ?: sprintf(
+                    '%s must be a valid number.',
+                    $label
+                );
+            }
+
+            $numeric_value = (float) $value;
+
+            if (
+                isset( $validation['min_value'] ) &&
+                '' !== (string) $validation['min_value'] &&
+                $numeric_value < (float) $validation['min_value']
+            ) {
+                return $custom_message ?: sprintf(
+                    '%s must be at least %s.',
+                    $label,
+                    $validation['min_value']
+                );
+            }
+
+            if (
+                isset( $validation['max_value'] ) &&
+                '' !== (string) $validation['max_value'] &&
+                $numeric_value > (float) $validation['max_value']
+            ) {
+                return $custom_message ?: sprintf(
+                    '%s must not exceed %s.',
+                    $label,
+                    $validation['max_value']
+                );
+            }
+        }
+
+        // Email validation.
+        if ( 'email' === $type && ! is_email( $value ) ) {
+            return $custom_message ?: sprintf(
+                '%s must be a valid email address.',
+                $label
+            );
+        }
+
+        // URL validation.
+        if (
+            in_array( $type, array( 'url', 'link' ), true ) &&
+            ! wp_http_validate_url( $value )
+        ) {
+            return $custom_message ?: sprintf(
+                '%s must be a valid URL.',
+                $label
+            );
+        }
+
+        return '';
+    }
+
     
     /**
      * Save field values.
@@ -237,6 +948,7 @@ class MetaFoundry_Fields {
         }
 
         $groups = MetaFoundry_Location_Rules::get_matching_groups( $post_id );
+        $all_validation_errors = array();
 
         foreach ( $groups as $group ) {
 
@@ -269,6 +981,47 @@ class MetaFoundry_Fields {
                 ? wp_unslash( $_POST['mf_fields'] )
                 : array();
 
+            // Validate the complete field group before saving any values.
+            $validation_errors = array();
+
+            foreach ( $fields as $field ) {
+                if ( empty( $field['name'] ) || empty( $field['type'] ) ) {
+                    continue;
+                }
+
+                $name = sanitize_key( $field['name'] );
+
+                // Skip validation when conditional rules are not satisfied.
+                if ( ! $this->should_validate_field( $field, $submitted ) ) {
+                    continue;
+                }
+
+                $value = array_key_exists( $name, $submitted )
+                    ? $submitted[ $name ]
+                    : '';
+
+                $field_errors = $this->validate_nested_field(
+                    $field,
+                    $value
+                );
+
+                if ( ! empty( $field_errors ) ) {
+                    $validation_errors = array_merge(
+                        $validation_errors,
+                        $field_errors
+                    );
+                }
+            }
+
+            // Do not save this group if any field is invalid.
+            if ( ! empty( $validation_errors ) ) {
+                $all_validation_errors = array_merge(
+                    $all_validation_errors,
+                    $validation_errors
+                );
+
+                continue;
+            }
             foreach ( $fields as $field ) {
 
                 if ( empty( $field['name'] ) || empty( $field['type'] ) ) {
@@ -278,6 +1031,11 @@ class MetaFoundry_Fields {
                 $name = sanitize_key( $field['name'] );
                 $type = sanitize_key( $field['type'] );
                 $meta_key = '_mf_field_' . $name;
+
+                // Do not save fields hidden by conditional logic.
+                if ( ! $this->should_validate_field( $field, $submitted ) ) {
+                    continue;
+                }
 
                 // Unchecked checkbox fields should save an empty array.
                 if ( 'checkbox' === $type && ! isset( $submitted[ $name ] ) ) {
@@ -304,6 +1062,17 @@ class MetaFoundry_Fields {
                     $field,
                     $submitted[ $name ]
                 );
+                $existing_value = get_post_meta(
+                    $post_id,
+                    $meta_key,
+                    true
+                );
+
+                $value = $this->preserve_hidden_nested_values(
+                    $field,
+                    $value,
+                    $existing_value
+                );
 
                 update_post_meta(
                     $post_id,
@@ -311,6 +1080,17 @@ class MetaFoundry_Fields {
                     $value
                 );
             }
+        }
+        if ( ! empty( $all_validation_errors ) ) {
+            set_transient(
+                'mf_validation_errors_' . get_current_user_id() . '_' . $post_id,
+                $all_validation_errors,
+                60
+            );
+        } else {
+            delete_transient(
+                'mf_validation_errors_' . get_current_user_id() . '_' . $post_id
+            );
         }
     }
 }

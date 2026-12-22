@@ -48,6 +48,52 @@ jQuery(function ($) {
     }
 
     /**
+     * Reindex Flexible Content layouts and their nested fields.
+     *
+     * Layout inputs are a separate collection from normal subfields, so they
+     * must be updated explicitly when their parent field moves.
+     */
+    function reindexFlexibleLayouts($wrap, prefix) {
+        const $layouts = $wrap.children('.mf-flexible-layouts-list');
+
+        if (!$layouts.length) {
+            return;
+        }
+
+        $layouts.attr('data-prefix', prefix + '[layouts]');
+
+        $layouts.children('.mf-flexible-layout').each(function (index) {
+            const $layout = $(this);
+            const layoutPrefix = prefix + '[layouts]';
+
+            $layout.attr('data-layout-index', index);
+
+            $layout.find('[name]').each(function () {
+                const name = $(this).attr('name');
+
+                if (name) {
+                    $(this).attr(
+                        'name',
+                        replaceCollectionIndex(name, layoutPrefix, index)
+                    );
+                }
+            });
+
+            const $subFields = $layout.children('.mf-sub-fields-wrap')
+                .children('.mf-sub-fields-list');
+
+            if ($subFields.length) {
+                $subFields.attr(
+                    'data-prefix',
+                    layoutPrefix + '[' + index + '][sub_fields]'
+                );
+
+                reindexCollection($subFields);
+            }
+        });
+    }
+
+    /**
      * Reindex a field collection recursively.
      */
     function reindexCollection($container) {
@@ -91,6 +137,24 @@ jQuery(function ($) {
                     );
 
                     reindexCollection($subFields);
+                }
+            }
+
+            const $flexibleWrap = $row.children('.mf-field-row-content')
+                .children('.mf-flexible-layouts-wrap');
+
+            if ($flexibleWrap.length) {
+                const labelName = $row.children('.mf-field-row-content')
+                    .children('.mf-field-grid')
+                    .find('.mf-field-label')
+                    .first()
+                    .attr('name');
+
+                if (labelName) {
+                    reindexFlexibleLayouts(
+                        $flexibleWrap,
+                        labelName.replace(/\[label\]$/, '')
+                    );
                 }
             }
         });
@@ -195,6 +259,10 @@ jQuery(function ($) {
         const $layout = $(html);
 
         $container.append($layout);
+        reindexFlexibleLayouts(
+            $wrap,
+            ($container.attr('data-prefix') || '').replace(/\[layouts\]$/, '')
+        );
         $wrap.children('.mf-empty-layouts').prop('hidden', true);
 
         $layout.find('.mf-layout-label').trigger('focus');
@@ -203,6 +271,12 @@ jQuery(function ($) {
     $(document).on('click', '.mf-remove-layout', function () {
         const $wrap = $(this).closest('.mf-flexible-layouts-wrap');
         $(this).closest('.mf-flexible-layout').remove();
+
+        reindexFlexibleLayouts(
+            $wrap,
+            ($wrap.children('.mf-flexible-layouts-list').attr('data-prefix') || '')
+                .replace(/\[layouts\]$/, '')
+        );
 
         $wrap.children('.mf-empty-layouts').prop(
             'hidden',
@@ -303,6 +377,18 @@ jQuery(function ($) {
 
         $row.find('> .mf-field-row-content > .mf-flexible-layouts-wrap')
             .prop('hidden', !hasLayouts);
+        // Toggle validation settings based on field type.
+        $row.find('.mf-validation-length-settings')
+            .prop('hidden', !['text', 'textarea'].includes(type));
+
+        $row.find('.mf-validation-number-settings')
+            .prop('hidden', type !== 'number');
+
+        $row.find('.mf-validation-email-settings')
+            .prop('hidden', type !== 'email');
+
+        $row.find('.mf-validation-url-settings')
+            .prop('hidden', type !== 'url');
     });
     
     /**
@@ -449,6 +535,28 @@ jQuery(function ($) {
      */
     $('#mf-field-group-form').on('submit', function () {
         reindexCollection($list);
+    });
+    /**
+     * Initialize validation settings for existing fields.
+     */
+    $('.mf-field-row').each(function () {
+        const $row = $(this);
+        // The type select is inside a <p> within the field grid, so it is not
+        // a direct child of the grid. The previous selector returned undefined
+        // on page load and hid all type-specific validation settings.
+        const type = $row.find('> .mf-field-row-content > .mf-field-grid .mf-field-type').val();
+
+        $row.find('.mf-validation-length-settings')
+            .prop('hidden', !['text', 'textarea'].includes(type));
+
+        $row.find('.mf-validation-number-settings')
+            .prop('hidden', type !== 'number');
+
+        $row.find('.mf-validation-email-settings')
+            .prop('hidden', type !== 'email');
+
+        $row.find('.mf-validation-url-settings')
+            .prop('hidden', type !== 'url');
     });
 
     enableAllSorting();
