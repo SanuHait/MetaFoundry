@@ -130,8 +130,8 @@ class MetaFoundry_Fields {
             return;
         }
 
-        $post_id = isset( $_GET['post'] )
-            ? absint( $_GET['post'] )
+        $post_id = isset( $_GET['post'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only post ID used to display validation feedback.
+            ? absint( $_GET['post'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only post ID used to display validation feedback.
             : 0;
 
         if ( ! $post_id ) {
@@ -1038,6 +1038,7 @@ class MetaFoundry_Fields {
             }
 
             $submitted = isset( $_POST['mf_fields'] ) && is_array( $_POST['mf_fields'] )
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value is sanitized by MetaFoundry_Field_Sanitizer before storage.
                 ? wp_unslash( $_POST['mf_fields'] )
                 : array();
 

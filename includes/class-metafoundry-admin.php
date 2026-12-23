@@ -118,9 +118,12 @@ class MetaFoundry_Admin {
 
         $this->check_permissions();
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status parameters; no state is changed.
         if ( isset( $_GET['mf_imported'], $_GET['mf_skipped'] ) ) {
 
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status parameter.
             $imported = absint( $_GET['mf_imported'] );
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status parameter.
             $skipped  = absint( $_GET['mf_skipped'] );
 
             printf(
@@ -135,6 +138,7 @@ class MetaFoundry_Admin {
             );
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Token only selects a temporary preview; no state is changed.
         if ( ! empty( $_GET['mf_import_token'] ) ) {
             $this->render_import_preview();
             return;
@@ -269,14 +273,30 @@ class MetaFoundry_Admin {
 
         check_admin_referer( 'mf_import_field_groups' );
 
+        $raw_file = isset( $_FILES['mf_import_file'] ) && is_array( $_FILES['mf_import_file'] )
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Upload metadata is validated and normalized below before use.
+            ? $_FILES['mf_import_file']
+            : array();
+
         if (
-            ! isset( $_FILES['mf_import_file'] ) ||
-            UPLOAD_ERR_OK !== $_FILES['mf_import_file']['error']
+            ! isset( $raw_file['error'] ) ||
+            UPLOAD_ERR_OK !== (int) $raw_file['error'] ||
+            ! isset( $raw_file['tmp_name'] ) ||
+            ! is_string( $raw_file['tmp_name'] ) ||
+            ! is_uploaded_file( $raw_file['tmp_name'] )
         ) {
             wp_die( 'Please upload a valid JSON file.' );
         }
 
-        $file = $_FILES['mf_import_file'];
+        $file = array(
+            'name'     => isset( $raw_file['name'] ) && is_scalar( $raw_file['name'] )
+                ? sanitize_file_name( $raw_file['name'] )
+                : '',
+            'size'     => isset( $raw_file['size'] ) && is_numeric( $raw_file['size'] )
+                ? absint( $raw_file['size'] )
+                : 0,
+            'tmp_name' => $raw_file['tmp_name'],
+        );
 
         // Limit upload size to 5 MB.
         if ( $file['size'] > 5 * MB_IN_BYTES ) {
@@ -365,11 +385,13 @@ class MetaFoundry_Admin {
     // Render import preview page.
     private function render_import_preview() {
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only token check for a temporary preview.
         if ( empty( $_GET['mf_import_token'] ) ) {
             return;
         }
 
         $token = sanitize_text_field(
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only token used to retrieve a temporary preview.
             wp_unslash( $_GET['mf_import_token'] )
         );
 
@@ -877,8 +899,8 @@ class MetaFoundry_Admin {
 
         $this->check_permissions();
 
-        $group_id = isset( $_GET['group_id'] )
-            ? absint( $_GET['group_id'] )
+        $group_id = isset( $_GET['group_id'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only editor selection; saving requires a separate POST nonce.
+            ? absint( $_GET['group_id'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only editor selection; saving requires a separate POST nonce.
             : 0;
 
         $group = $group_id ? get_post( $group_id ) : null;
@@ -2223,6 +2245,7 @@ class MetaFoundry_Admin {
 
         // Collect submitted fields.
         $raw_fields = isset( $_POST['fields'] )
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized recursively by sanitize_field_definitions() immediately below.
             ? wp_unslash( $_POST['fields'] )
             : array();
 
@@ -2240,7 +2263,9 @@ class MetaFoundry_Admin {
          * Save advanced location rules.
          */
         $raw_location_rules = isset( $_POST['mf_location_rules'] )
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Values are allow-listed and sanitized recursively below.
             && is_array( $_POST['mf_location_rules'] )
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Values are allow-listed and sanitized recursively below.
             ? wp_unslash( $_POST['mf_location_rules'] )
             : array();
 
@@ -2518,8 +2543,8 @@ class MetaFoundry_Admin {
      */
     private function render_notice() {
 
-        $notice = isset( $_GET['mf_notice'] )
-            ? sanitize_key( wp_unslash( $_GET['mf_notice'] ) )
+        $notice = isset( $_GET['mf_notice'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice selector; no state is changed.
+            ? sanitize_key( wp_unslash( $_GET['mf_notice'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice selector; no state is changed.
             : '';
 
         $messages = array(

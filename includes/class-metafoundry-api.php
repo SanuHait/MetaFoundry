@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
  */
 if ( ! function_exists( 'mf_format_image_value' ) ) {
 
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
     function mf_format_image_value( $value, $return_format = 'id' ) {
 
         $attachment_id = absint( $value );
@@ -88,6 +89,7 @@ if ( ! function_exists( 'mf_format_image_value' ) ) {
  */
 if ( ! function_exists( 'mf_format_field_value' ) ) {
 
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
     function mf_format_field_value( $field, $value, $return_format = '' ) {
 
         if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
@@ -244,6 +246,7 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
  */
 if ( ! function_exists( 'mf_get_fields' ) ) {
 
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
     function mf_get_fields( $post_id = null, $options = array() ) {
 
         if ( null === $post_id ) {
@@ -322,6 +325,7 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
  */
 if ( ! function_exists( 'mf_get_field' ) ) {
 
+    // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
     function mf_get_field( $field_name, $post_id = null, $options = array() ) {
 
         $fields = mf_get_fields( $post_id, $options );
