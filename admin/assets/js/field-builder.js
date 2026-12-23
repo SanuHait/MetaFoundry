@@ -317,6 +317,33 @@ jQuery(function ($) {
     });
 
     /**
+     * Expand or collapse a field's settings.
+     *
+     * This works for top-level fields and every nested field because all
+     * field rows use the same markup and class names.
+     */
+    $(document).on('click', '.mf-toggle-field', function () {
+        const $toggle = $(this);
+        const $row = $toggle.closest('.mf-field-row');
+        const $content = $row.children('.mf-field-row-content');
+        const isExpanded = 'true' === $toggle.attr('aria-expanded');
+
+        $content.prop('hidden', isExpanded);
+        $row.toggleClass('is-collapsed', isExpanded);
+        $toggle.attr('aria-expanded', isExpanded ? 'false' : 'true');
+        $toggle.attr(
+            'aria-label',
+            isExpanded ? 'Expand field settings' : 'Collapse field settings'
+        );
+        $toggle.find('.dashicons')
+            .toggleClass('dashicons-arrow-up-alt2', !isExpanded)
+            .toggleClass('dashicons-arrow-down-alt2', isExpanded);
+        $toggle.find('.screen-reader-text').text(
+            isExpanded ? 'Expand field settings' : 'Collapse field settings'
+        );
+    });
+
+    /**
      * Automatically generate field names.
      */
     $(document).on('input', '.mf-field-label', function () {

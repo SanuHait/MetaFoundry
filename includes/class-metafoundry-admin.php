@@ -51,6 +51,21 @@ class MetaFoundry_Admin {
             'admin_post_mf_delete_field_group',
             array( $this, 'delete_field_group' )
         );
+
+        add_action(
+            'admin_post_mf_export_field_groups',
+            array( $this, 'export_field_groups' )
+        );
+
+        add_action(
+            'admin_post_mf_import_field_groups',
+            array( $this, 'import_field_groups' )
+        );
+
+        add_action(
+            'admin_post_mf_confirm_import_field_groups',
+            array( $this, 'confirm_import_field_groups' )
+        );
     }
 
     /**
@@ -85,6 +100,375 @@ class MetaFoundry_Admin {
             'metafoundry-field-group',
             array( $this, 'render_field_group_editor' )
         );
+
+        add_submenu_page(
+            'metafoundry',
+            'Import / Export',
+            'Import / Export',
+            'manage_options',
+            'metafoundry-import-export',
+            array( $this, 'render_import_export' )
+        );
+    }
+
+    /**
+     * Render Import / Export page.
+     */
+    public function render_import_export() {
+
+        $this->check_permissions();
+
+        if ( isset( $_GET['mf_imported'], $_GET['mf_skipped'] ) ) {
+
+            $imported = absint( $_GET['mf_imported'] );
+            $skipped  = absint( $_GET['mf_skipped'] );
+
+            printf(
+                '<div class="notice notice-success is-dismissible"><p>%1$s</p></div>',
+                esc_html(
+                    sprintf(
+                        'Import completed. %1$d field group(s) imported and %2$d skipped.',
+                        $imported,
+                        $skipped
+                    )
+                )
+            );
+        }
+
+        if ( ! empty( $_GET['mf_import_token'] ) ) {
+            $this->render_import_preview();
+            return;
+        }
+
+        $groups = get_posts(
+            array(
+                'post_type'      => 'mf_field_group',
+                'post_status'    => array( 'publish', 'draft' ),
+                'posts_per_page' => -1,
+                'orderby'        => 'title',
+                'order'          => 'ASC',
+            )
+        );
+        ?>
+
+        <div class="wrap mf-wrap">
+
+            <h1>Import / Export</h1>
+
+            <p class="mf-intro">
+                Import and export MetaFoundry field group configurations.
+            </p>
+
+            <div class="mf-panel">
+
+                <h2>Export Field Groups</h2>
+
+                <p>Select individual field groups or select all.</p>
+
+                <form method="post"
+                    action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+
+                    <input type="hidden"
+                        name="action"
+                        value="mf_export_field_groups">
+
+                    <?php wp_nonce_field( 'mf_export_field_groups' ); ?>
+
+                    <p>
+                        <label>
+                            <input type="checkbox"
+                                id="mf-select-all-groups">
+                            <strong>Select All Field Groups</strong>
+                        </label>
+                    </p>
+
+                    <hr>
+
+                    <?php if ( ! empty( $groups ) ) : ?>
+
+                        <div class="mf-export-groups-list">
+
+                            <?php foreach ( $groups as $group ) : ?>
+
+                                <p>
+                                    <label>
+                                        <input type="checkbox"
+                                            class="mf-export-group"
+                                            name="group_ids[]"
+                                            value="<?php echo esc_attr( $group->ID ); ?>">
+
+                                        <?php echo esc_html( $group->post_title ); ?>
+
+                                    </label>
+                                </p>
+
+                            <?php endforeach; ?>
+
+                        </div>
+
+                        <button type="submit"
+                                class="button button-primary">
+                            Export Selected Groups
+                        </button>
+
+                    <?php else : ?>
+
+                        <p>No field groups available to export.</p>
+
+                    <?php endif; ?>
+
+                </form>
+
+            </div>
+
+            <div class="mf-panel">
+
+                <h2>Import Field Groups</h2>
+
+                <p>
+                    Upload a previously exported MetaFoundry JSON file.
+                </p>
+
+                <form method="post"
+                    action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+                    enctype="multipart/form-data">
+
+                    <input type="hidden"
+                        name="action"
+                        value="mf_import_field_groups">
+
+                    <?php wp_nonce_field( 'mf_import_field_groups' ); ?>
+
+                    <input type="file"
+                        name="mf_import_file"
+                        accept=".json,application/json"
+                        required>
+
+                    <p>
+                        <button type="submit"
+                                class="button button-primary">
+                            Upload and Preview
+                        </button>
+                    </p>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        <?php
+    }
+
+    //import field groups from uploaded JSON file.
+    public function import_field_groups() {
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'You do not have permission to import field groups.' );
+        }
+
+        check_admin_referer( 'mf_import_field_groups' );
+
+        if (
+            ! isset( $_FILES['mf_import_file'] ) ||
+            UPLOAD_ERR_OK !== $_FILES['mf_import_file']['error']
+        ) {
+            wp_die( 'Please upload a valid JSON file.' );
+        }
+
+        $file = $_FILES['mf_import_file'];
+
+        // Limit upload size to 5 MB.
+        if ( $file['size'] > 5 * MB_IN_BYTES ) {
+            wp_die( 'The import file must be smaller than 5 MB.' );
+        }
+
+        // Validate file extension.
+        $extension = strtolower(
+            pathinfo( $file['name'], PATHINFO_EXTENSION )
+        );
+
+        if ( 'json' !== $extension ) {
+            wp_die( 'Only JSON files are supported.' );
+        }
+
+        // Read uploaded JSON.
+        $json = file_get_contents( $file['tmp_name'] );
+
+        if ( false === $json ) {
+            wp_die( 'Unable to read the uploaded file.' );
+        }
+
+        $data = json_decode( $json, true );
+
+        if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $data ) ) {
+            wp_die( 'Invalid JSON file.' );
+        }
+
+        // Validate MetaFoundry export format.
+        if (
+            ! isset( $data['format'], $data['version'], $data['groups'] ) ||
+            'metafoundry' !== $data['format'] ||
+            1 !== (int) $data['version'] ||
+            ! is_array( $data['groups'] ) ||
+            empty( $data['groups'] )
+        ) {
+            wp_die( 'This is not a valid MetaFoundry export file.' );
+        }
+
+        // Validate individual groups.
+        foreach ( $data['groups'] as $group ) {
+
+            if (
+                ! is_array( $group ) ||
+                empty( $group['title'] ) ||
+                ! isset( $group['fields'] ) ||
+                ! is_array( $group['fields'] )
+            ) {
+                wp_die( 'The import file contains an invalid field group.' );
+            }
+
+            if (
+                isset( $group['location_rules'] ) &&
+                ! is_array( $group['location_rules'] )
+            ) {
+                wp_die( 'The import file contains invalid location rules.' );
+            }
+        }
+
+        // Store validated data temporarily.
+        $token = wp_generate_password( 32, false, false );
+
+        $transient_key = 'mf_import_preview_' .
+            get_current_user_id() . '_' . $token;
+
+        set_transient(
+            $transient_key,
+            $data,
+            15 * MINUTE_IN_SECONDS
+        );
+
+        // Redirect to preview.
+        wp_safe_redirect(
+            add_query_arg(
+                array(
+                    'page'             => 'metafoundry-import-export',
+                    'mf_import_token'  => $token,
+                ),
+                admin_url( 'admin.php' )
+            )
+        );
+
+        exit;
+    }
+
+    // Render import preview page.
+    private function render_import_preview() {
+
+        if ( empty( $_GET['mf_import_token'] ) ) {
+            return;
+        }
+
+        $token = sanitize_text_field(
+            wp_unslash( $_GET['mf_import_token'] )
+        );
+
+        if ( ! preg_match( '/^[a-zA-Z0-9]{32}$/', $token ) ) {
+            echo '<div class="notice notice-error"><p>Invalid import token.</p></div>';
+            return;
+        }
+
+        $transient_key = 'mf_import_preview_' .
+            get_current_user_id() . '_' . $token;
+
+        $data = get_transient( $transient_key );
+
+        if ( false === $data || empty( $data['groups'] ) ) {
+            echo '<div class="notice notice-error"><p>Import preview expired. Please upload the file again.</p></div>';
+            return;
+        }
+
+        ?>
+        <div class="wrap">
+            <h2>Import Preview</h2>
+
+            <p>Select the field groups you want to import.</p>
+
+            <form
+                method="post"
+                action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+            >
+
+                <?php wp_nonce_field( 'mf_confirm_import_field_groups' ); ?>
+
+                <input type="hidden" name="action" value="mf_confirm_import_field_groups">
+
+                <input
+                    type="hidden"
+                    name="import_token"
+                    value="<?php echo esc_attr( $token ); ?>"
+                >
+
+                <p>
+                    <label>
+                        <input type="checkbox" id="mf-import-select-all">
+                        <strong>Select All</strong>
+                    </label>
+                </p>
+
+                <table class="widefat striped">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">Select</th>
+                            <th>Field Group</th>
+                            <th>Fields</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <?php foreach ( $data['groups'] as $index => $group ) : ?>
+
+                            <tr>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        class="mf-import-group"
+                                        name="group_indexes[]"
+                                        value="<?php echo esc_attr( $index ); ?>"
+                                    >
+                                </td>
+
+                                <td>
+                                    <strong>
+                                        <?php echo esc_html( $group['title'] ); ?>
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    <?php echo esc_html( count( $group['fields'] ) ); ?>
+                                </td>
+
+                                <td>
+                                    <?php echo esc_html( $group['status'] ?? 'publish' ); ?>
+                                </td>
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    </tbody>
+                </table>
+
+                <p>
+                    <button type="submit" class="button button-primary">
+                        Import Selected Groups
+                    </button>
+                </p>
+
+            </form>
+        </div>
+        <?php
     }
 
     /**
@@ -167,6 +551,187 @@ class MetaFoundry_Admin {
             </div>
         </div>
         <?php
+    }
+
+   // Confirm and import selected field groups from the preview.
+    public function confirm_import_field_groups() {
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'You do not have permission to import field groups.' );
+        }
+
+        check_admin_referer( 'mf_confirm_import_field_groups' );
+
+        $token = isset( $_POST['import_token'] )
+            ? sanitize_text_field( wp_unslash( $_POST['import_token'] ) )
+            : '';
+
+        if ( ! preg_match( '/^[a-zA-Z0-9]{32}$/', $token ) ) {
+            wp_die( 'Invalid import request.' );
+        }
+
+        $transient_key = 'mf_import_preview_' .
+            get_current_user_id() . '_' . $token;
+
+        $data = get_transient( $transient_key );
+
+        if ( false === $data || empty( $data['groups'] ) ) {
+            wp_die( 'Import preview expired. Please upload the file again.' );
+        }
+
+        $selected_indexes = isset( $_POST['group_indexes'] )
+            ? array_map(
+                'absint',
+                (array) wp_unslash( $_POST['group_indexes'] )
+            )
+            : array();
+
+        $selected_indexes = array_unique( $selected_indexes );
+
+        if ( empty( $selected_indexes ) ) {
+            wp_die( 'Please select at least one field group.' );
+        }
+
+        $imported = 0;
+        $skipped  = 0;
+
+        foreach ( $selected_indexes as $index ) {
+
+            if ( ! isset( $data['groups'][ $index ] ) ) {
+                $skipped++;
+                continue;
+            }
+
+            $group = $data['groups'][ $index ];
+
+            if (
+                empty( $group['title'] ) ||
+                ! is_scalar( $group['title'] ) ||
+                ! isset( $group['fields'] ) ||
+                ! is_array( $group['fields'] )
+            ) {
+                $skipped++;
+                continue;
+            }
+
+            $title = sanitize_text_field( $group['title'] );
+
+            if ( '' === $title ) {
+                $skipped++;
+                continue;
+            }
+
+            // Check for an existing group with the same title.
+            $existing = get_posts(
+                array(
+                    'post_type'      => 'mf_field_group',
+                    'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
+                    'title'          => $title,
+                    'posts_per_page' => 1,
+                    'fields'         => 'ids',
+                )
+            );
+
+            if ( ! empty( $existing ) ) {
+                $skipped++;
+                continue;
+            }
+
+            // Sanitize imported field definitions using the same recursive
+            // sanitizer used by the field-group editor.
+            $clean_fields = $this->sanitize_field_definitions( $group['fields'] );
+
+            // Do not silently import a partially sanitized field group.
+            if ( count( $clean_fields ) !== count( $group['fields'] ) ) {
+                $skipped++;
+                continue;
+            }
+
+            // Validate sanitized field definitions.
+            $valid_fields = true;
+
+            foreach ( $clean_fields as $field ) {
+
+                if (
+                    ! is_array( $field ) ||
+                    empty( $field['name'] ) ||
+                    empty( $field['label'] ) ||
+                    empty( $field['type'] ) ||
+                    ! array_key_exists( (string) $field['type'], $this->field_types )
+                ) {
+                    $valid_fields = false;
+                    break;
+                }
+            }
+
+            if ( ! $valid_fields ) {
+                $skipped++;
+                continue;
+            }
+
+            $status = isset( $group['status'] ) &&
+                in_array( $group['status'], array( 'publish', 'draft' ), true )
+                    ? $group['status']
+                    : 'draft';
+
+            // Create the field group.
+            $post_id = wp_insert_post(
+                array(
+                    'post_type'   => 'mf_field_group',
+                    'post_title'  => $title,
+                    'post_status' => $status,
+                ),
+                true
+            );
+
+            if ( is_wp_error( $post_id ) || ! $post_id ) {
+                $skipped++;
+                continue;
+            }
+
+            // Preserve field definitions and nested configurations.
+            update_post_meta(
+                $post_id,
+                '_mf_fields',
+                $clean_fields
+            );
+
+            // Preserve only structurally valid location rules. This prevents
+            // malformed imported arrays from reaching the rule evaluator.
+            $location_rules = isset( $group['location_rules'] ) &&
+                is_array( $group['location_rules'] )
+                    ? $group['location_rules']
+                    : array();
+
+            if ( ! $this->has_valid_location_rule_structure( $location_rules ) ) {
+                wp_delete_post( $post_id, true );
+                $skipped++;
+                continue;
+            }
+
+            update_post_meta(
+                $post_id,
+                '_mf_location_rules',
+                $location_rules
+            );
+
+            $imported++;
+        }
+
+        delete_transient( $transient_key );
+
+        wp_safe_redirect(
+            add_query_arg(
+                array(
+                    'page'         => 'metafoundry-import-export',
+                    'mf_imported'  => $imported,
+                    'mf_skipped'   => $skipped,
+                ),
+                admin_url( 'admin.php' )
+            )
+        );
+
+        exit;
     }
 
     /**
@@ -591,6 +1156,16 @@ class MetaFoundry_Admin {
 
                 <button type="button" class="button-link-delete mf-remove-field">
                     Remove
+                </button>
+
+                <button
+                    type="button"
+                    class="button mf-toggle-field"
+                    aria-expanded="true"
+                    aria-label="Collapse field settings"
+                >
+                    <span class="dashicons dashicons-arrow-up-alt2" aria-hidden="true"></span>
+                    <span class="screen-reader-text">Collapse field settings</span>
                 </button>
 
             </div>
@@ -1232,6 +1807,67 @@ class MetaFoundry_Admin {
     }
  
     /**
+     * Check the shape of imported location rules before storing them.
+     *
+     * @param mixed $location_rules Imported location rules.
+     * @return bool
+     */
+    private function has_valid_location_rule_structure( $location_rules ) {
+
+        if ( empty( $location_rules ) ) {
+            return true;
+        }
+
+        if (
+            ! is_array( $location_rules ) ||
+            ! isset( $location_rules['groups'] ) ||
+            ! is_array( $location_rules['groups'] )
+        ) {
+            return false;
+        }
+
+        foreach ( $location_rules['groups'] as $rule_group ) {
+
+            if ( ! is_array( $rule_group ) ) {
+                return false;
+            }
+
+            if (
+                isset( $rule_group['relation'] ) &&
+                ! is_scalar( $rule_group['relation'] )
+            ) {
+                return false;
+            }
+
+            if (
+                isset( $rule_group['rules'] ) &&
+                ! is_array( $rule_group['rules'] )
+            ) {
+                return false;
+            }
+
+            foreach ( $rule_group['rules'] ?? array() as $rule ) {
+
+                if ( ! is_array( $rule ) ) {
+                    return false;
+                }
+
+                foreach ( array( 'param', 'operator', 'value', 'taxonomy' ) as $key ) {
+
+                    if (
+                        isset( $rule[ $key ] ) &&
+                        ! is_scalar( $rule[ $key ] )
+                    ) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Sanitize field definitions recursively.
      *
      * @param array $raw_fields Submitted field definitions.
@@ -1253,15 +1889,15 @@ class MetaFoundry_Admin {
                 continue;
             }
 
-            $label = isset( $raw_field['label'] )
+            $label = isset( $raw_field['label'] ) && is_scalar( $raw_field['label'] )
                 ? sanitize_text_field( $raw_field['label'] )
                 : '';
 
-            $name = isset( $raw_field['name'] )
+            $name = isset( $raw_field['name'] ) && is_scalar( $raw_field['name'] )
                 ? sanitize_key( $raw_field['name'] )
                 : '';
 
-            $type = isset( $raw_field['type'] )
+            $type = isset( $raw_field['type'] ) && is_scalar( $raw_field['type'] )
                 ? sanitize_key( $raw_field['type'] )
                 : 'text';
 
@@ -1308,7 +1944,7 @@ class MetaFoundry_Admin {
                 'name'         => $name,
                 'type'         => $type,
 
-                'instructions' => isset( $raw_field['instructions'] )
+                'instructions' => isset( $raw_field['instructions'] ) && is_scalar( $raw_field['instructions'] )
                     ? sanitize_textarea_field( $raw_field['instructions'] )
                     : '',
 
@@ -1317,7 +1953,7 @@ class MetaFoundry_Admin {
                     ? 1
                     : 0,
 
-                'choices' => isset( $raw_field['choices'] )
+                'choices' => isset( $raw_field['choices'] ) && is_scalar( $raw_field['choices'] )
                     ? sanitize_textarea_field( $raw_field['choices'] )
                     : '',
 
@@ -1377,7 +2013,7 @@ class MetaFoundry_Admin {
                 'max_value'        => $max_value,
                 'email_validation' => ! empty( $raw_validation['email_validation'] ) ? 1 : 0,
                 'url_validation'   => ! empty( $raw_validation['url_validation'] ) ? 1 : 0,
-                'error_message'    => isset( $raw_validation['error_message'] )
+                'error_message'    => isset( $raw_validation['error_message'] ) && is_scalar( $raw_validation['error_message'] )
                     ? sanitize_text_field( $raw_validation['error_message'] )
                     : '',
             );
@@ -1427,11 +2063,11 @@ class MetaFoundry_Admin {
                         continue;
                     }
 
-                    $rule_field = isset( $raw_rule['field'] )
+                    $rule_field = isset( $raw_rule['field'] ) && is_scalar( $raw_rule['field'] )
                         ? sanitize_key( $raw_rule['field'] )
                         : '';
 
-                    $operator = isset( $raw_rule['operator'] )
+                    $operator = isset( $raw_rule['operator'] ) && is_scalar( $raw_rule['operator'] )
                         ? sanitize_key( $raw_rule['operator'] )
                         : 'has_value';
 
@@ -1442,7 +2078,7 @@ class MetaFoundry_Admin {
                     $clean_rules[] = array(
                         'field'    => $rule_field,
                         'operator' => $operator,
-                        'value'    => isset( $raw_rule['value'] )
+                        'value'    => isset( $raw_rule['value'] ) && is_scalar( $raw_rule['value'] )
                             ? sanitize_text_field( $raw_rule['value'] )
                             : '',
                     );
@@ -1484,10 +2120,10 @@ class MetaFoundry_Admin {
                 continue;
             }
 
-            $label = isset( $raw_layout['label'] )
+            $label = isset( $raw_layout['label'] ) && is_scalar( $raw_layout['label'] )
                 ? sanitize_text_field( $raw_layout['label'] )
                 : '';
-            $name = isset( $raw_layout['name'] )
+            $name = isset( $raw_layout['name'] ) && is_scalar( $raw_layout['name'] )
                 ? sanitize_key( $raw_layout['name'] )
                 : '';
 
@@ -1763,6 +2399,102 @@ class MetaFoundry_Admin {
         );
 
         wp_safe_redirect( $redirect_url );
+        exit;
+    }
+
+    /**
+     * Export all field groups as JSON.
+     */
+    public function export_field_groups() {
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( 'You do not have permission to export field groups.' );
+        }
+
+        check_admin_referer( 'mf_export_field_groups' );
+
+        // Get selected group IDs.
+        $group_ids = isset( $_POST['group_ids'] )
+            ? array_map( 'absint', (array) wp_unslash( $_POST['group_ids'] ) )
+            : array();
+
+        $group_ids = array_values(
+            array_unique(
+                array_filter( $group_ids )
+            )
+        );
+
+        if ( empty( $group_ids ) ) {
+            wp_die( 'Please select at least one field group to export.' );
+        }
+
+        // Fetch only selected field groups.
+        $groups = get_posts(
+            array(
+                'post_type'      => 'mf_field_group',
+                'post_status'    => array( 'publish', 'draft' ),
+                'post__in'       => $group_ids,
+                'posts_per_page' => -1,
+                'orderby'        => 'post__in',
+            )
+        );
+
+        if ( empty( $groups ) ) {
+            wp_die( 'No valid field groups were found.' );
+        }
+
+        // Prepare export data.
+        $export_data = array(
+            'format'      => 'metafoundry',
+            'version'     => 1,
+            'exported_at' => current_time( 'mysql' ),
+            'groups'      => array(),
+        );
+
+        foreach ( $groups as $group ) {
+
+            $fields = get_post_meta(
+                $group->ID,
+                '_mf_fields',
+                true
+            );
+
+            $location_rules = get_post_meta(
+                $group->ID,
+                '_mf_location_rules',
+                true
+            );
+
+            $export_data['groups'][] = array(
+                'title'          => $group->post_title,
+                'status'         => $group->post_status,
+                'fields'         => is_array( $fields ) ? $fields : array(),
+                'location_rules' => $location_rules,
+            );
+        }
+
+        // Encode JSON.
+        $json = wp_json_encode(
+            $export_data,
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+        );
+
+        if ( false === $json ) {
+            wp_die( 'Unable to generate the export file.' );
+        }
+
+        // Download JSON file.
+        $filename = 'metafoundry-export-' . gmdate( 'Y-m-d-H-i-s' ) . '.json';
+
+        nocache_headers();
+
+        header( 'Content-Type: application/json; charset=utf-8' );
+        header(
+            'Content-Disposition: attachment; filename="' . $filename . '"'
+        );
+        header( 'Content-Length: ' . strlen( $json ) );
+
+        echo $json;
         exit;
     }
 

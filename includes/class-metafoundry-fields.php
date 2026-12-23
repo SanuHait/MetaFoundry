@@ -105,8 +105,16 @@ class MetaFoundry_Fields {
         wp_enqueue_script(
             'metafoundry-field-validation',
             METAF_URL . 'admin/assets/js/field-validation.js',
-            array( 'jquery', 'wp-editor' ),
+            array( 'jquery', 'wp-editor', 'wp-data', 'wp-edit-post' ),
             filemtime( METAF_PATH . 'admin/assets/js/field-validation.js' ),
+            true
+        );
+
+        wp_enqueue_script(
+            'metafoundry-import-export',
+            METAF_URL . 'admin/assets/js/import-export.js',
+            array( 'jquery' ),
+            METAF_VERSION,
             true
         );
     }
@@ -370,7 +378,7 @@ class MetaFoundry_Fields {
                     break;
 
                 case 'matches_pattern':
-                    $matched = false !== @preg_match(
+                    $matched = 1 === @preg_match(
                         $expected,
                         $actual_string
                     );
@@ -731,6 +739,14 @@ class MetaFoundry_Fields {
      */
     private function is_field_value_empty( $field, $value ) {
 
+        if (
+            isset($field['type']) &&
+            'image' === $field['type'] &&
+            empty($value)
+        ) {
+            return true;
+        }
+
         $type = isset( $field['type'] )
             ? sanitize_key( $field['type'] )
             : 'text';
@@ -818,6 +834,35 @@ class MetaFoundry_Fields {
         // Optional empty values do not need further validation.
         if ( $is_empty ) {
             return '';
+        }
+
+        // Validate Image attachment.
+        if ( 'image' === $type && ! $this->is_valid_image_attachment( $value ) ) {
+            return $custom_message ?: sprintf(
+                '%s must be a valid image.',
+                $label
+            );
+        }
+
+        // Validate Gallery attachments.
+        if ( 'gallery' === $type ) {
+
+            if ( ! is_array( $value ) ) {
+                return $custom_message ?: sprintf(
+                    '%s must contain valid images.',
+                    $label
+                );
+            }
+
+            foreach ( $value as $attachment_id ) {
+
+                if ( ! $this->is_valid_image_attachment( $attachment_id ) ) {
+                    return $custom_message ?: sprintf(
+                        '%s contains an invalid image.',
+                        $label
+                    );
+                }
+            }
         }
 
         // Only scalar values are supported by this initial validator.
@@ -921,6 +966,21 @@ class MetaFoundry_Fields {
         }
 
         return '';
+    }
+    private function is_valid_image_attachment($attachment_id) {
+        $attachment_id = absint($attachment_id);
+
+        if (!$attachment_id) {
+            return false;
+        }
+
+        $attachment = get_post($attachment_id);
+
+        return (
+            $attachment instanceof WP_Post &&
+            'attachment' === $attachment->post_type &&
+            wp_attachment_is_image($attachment_id)
+        );
     }
 
     

@@ -570,4 +570,203 @@
         }
     });
 
+/**
+ * Gutenberg save prevention.
+ *
+ * Prevent saving or publishing when MetaFoundry fields are invalid.
+ */
+function initGutenbergValidation(attempt) {
+
+    attempt = attempt || 0;
+
+    if (
+        typeof wp === 'undefined' ||
+        !wp.data ||
+        !wp.data.subscribe ||
+        !wp.data.dispatch ||
+        !wp.data.select
+    ) {
+        if (attempt < 20) {
+            setTimeout(function () {
+                initGutenbergValidation(attempt + 1);
+            }, 250);
+        }
+
+        return;
+    }
+
+    const editor = wp.data.dispatch('core/editor');
+
+    if (
+        !editor ||
+        typeof editor.lockPostSaving !== 'function' ||
+        typeof editor.unlockPostSaving !== 'function'
+    ) {
+        if (attempt < 20) {
+            setTimeout(function () {
+                initGutenbergValidation(attempt + 1);
+            }, 250);
+        }
+
+        return;
+    }
+
+    const lockName = 'metafoundry-validation';
+    let isSavingLocked = false;
+
+    function validateMetaFoundryFields() {
+
+        let isValid = true;
+
+        $('.mf-editor-field:visible').each(function () {
+
+            const $field = $(this);
+
+            // Ignore inactive Flexible Content layouts.
+            if (
+                $field.closest(
+                    '.mf-flexible-layout-panel[hidden]'
+                ).length
+            ) {
+                return;
+            }
+
+            if (!validateField($field)) {
+                isValid = false;
+            }
+        });
+
+        if (isValid && isSavingLocked) {
+            editor.unlockPostSaving(lockName);
+            isSavingLocked = false;
+        } else if (!isValid && !isSavingLocked) {
+            editor.lockPostSaving(lockName);
+            isSavingLocked = true;
+        }
+
+        return isValid;
+    }
+
+    // Validate whenever the editor state changes.
+    wp.data.subscribe(function () {
+        validateMetaFoundryFields();
+    });
+
+    // MetaFoundry fields are metabox inputs and do not necessarily update the
+    // Gutenberg data store. Recheck the save lock directly when a field changes.
+    $(document).on(
+        'input change click',
+        '.mf-editor-field :input',
+        function () {
+            requestAnimationFrame(validateMetaFoundryFields);
+        }
+    );
+
+    // Initial validation.
+    validateMetaFoundryFields();
+}
+
+// Initialize after the editor is ready.
+
+/**
+ * Gutenberg save prevention.
+ *
+ * Validate only when MetaFoundry fields change.
+ * Avoid subscribing to every Gutenberg data-store update.
+ */
+function initGutenbergValidation(attempt) {
+
+    attempt = attempt || 0;
+
+    if (
+        typeof wp === 'undefined' ||
+        !wp.data ||
+        !wp.data.dispatch
+    ) {
+        if (attempt < 20) {
+            setTimeout(function () {
+                initGutenbergValidation(attempt + 1);
+            }, 250);
+        }
+        return;
+    }
+
+    const editor = wp.data.dispatch('core/editor');
+
+    if (
+        !editor ||
+        typeof editor.lockPostSaving !== 'function' ||
+        typeof editor.unlockPostSaving !== 'function'
+    ) {
+        if (attempt < 20) {
+            setTimeout(function () {
+                initGutenbergValidation(attempt + 1);
+            }, 250);
+        }
+        return;
+    }
+
+    const lockName = 'metafoundry-validation';
+    let isSavingLocked = false;
+
+    function validateMetaFoundryFields() {
+
+        let isValid = true;
+
+        $('.mf-editor-field:visible').each(function () {
+
+            const $field = $(this);
+
+            if (
+                $field.closest(
+                    '.mf-flexible-layout-panel[hidden]'
+                ).length
+            ) {
+                return;
+            }
+
+            if (!validateField($field)) {
+                isValid = false;
+            }
+        });
+
+        if (!isValid && !isSavingLocked) {
+            editor.lockPostSaving(lockName);
+            isSavingLocked = true;
+        } else if (isValid && isSavingLocked) {
+            editor.unlockPostSaving(lockName);
+            isSavingLocked = false;
+        }
+
+        return isValid;
+    }
+
+    // Validate only when MetaFoundry fields change.
+    $(document).on(
+        'input.mfGutenberg change.mfGutenberg',
+        '.mf-editor-field :input',
+        function () {
+            requestAnimationFrame(validateMetaFoundryFields);
+        }
+    );
+
+    // Handle dynamic field changes.
+    $(document).on(
+        'click.mfGutenberg',
+        '.mf-add-repeater-row, .mf-remove-repeater-row, .mf-add-flexible-row, .mf-remove-flexible-row',
+        function () {
+            requestAnimationFrame(validateMetaFoundryFields);
+        }
+    );
+
+    // Initial validation.
+    validateMetaFoundryFields();
+}
+
+// Initialize Gutenberg integration.
+$(function () {
+    initGutenbergValidation();
+});
+
+
 })(jQuery);

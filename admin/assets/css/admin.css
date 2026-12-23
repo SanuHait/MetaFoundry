@@ -108,6 +108,31 @@
     flex: 1;
 }
 
+.mf-toggle-field {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 30px;
+    padding: 3px 6px;
+    color: #2271b1;
+}
+
+.mf-toggle-field:hover,
+.mf-toggle-field:focus {
+    color: #135e96;
+}
+
+.mf-toggle-field .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.mf-field-row.is-collapsed > .mf-field-row-top {
+    border-bottom: 0;
+}
+
 .mf-field-row-content {
     padding: 8px 16px 14px;
 }
