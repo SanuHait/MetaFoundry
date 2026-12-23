@@ -1,11 +1,13 @@
 <?php
 /**
  * Plugin Name: MetaFoundry
- * Plugin URI: https://profiles.wordpress.org/sanuhait/
- * Description: A flexible custom field and content management framework for WordPress.
- * Version: 0.1.0
+ * Plugin URI: https://github.com/SanuHait/MetaFoundry
+ * Description: A flexible custom field management framework for WordPress.
+ * Version: 1.0.0
  * Author: Sanu Hait
- * Author URI: https://profiles.wordpress.org/sanuhait/
+ * Author URI: https://github.com/SanuHait
+ * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: metafoundry
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -15,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'METAF_VERSION', '0.1.0' );
+define( 'METAF_VERSION', '1.0.0' );
 define( 'METAF_FILE', __FILE__ );
 define( 'METAF_PATH', plugin_dir_path( __FILE__ ) );
 define( 'METAF_URL', plugin_dir_url( __FILE__ ) );

@@ -364,9 +364,9 @@ class MetaFoundry_Field_Renderer {
                     }
 
                     printf(
-                        '<input type="hidden" name="%1$s[]" value="%2$d" class="mf-gallery-id">',
+                        '<input type="hidden" name="%1$s[]" value="%2$s" class="mf-gallery-id">',
                         esc_attr( $input_name ),
-                        $attachment_id
+                        esc_attr( $attachment_id )
                     );
                 }
 

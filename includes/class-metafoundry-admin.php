@@ -537,16 +537,7 @@ class MetaFoundry_Admin {
                         Manage Field Groups
                     </a>
                 </div>
-
-                <div class="mf-panel">
-                    <h2>Current Version: 0.2.0</h2>
-
-                    <p>
-                        Field Group Builder with configurable field definitions.
-                        Connecting fields to post edit screens will be added
-                        in a later milestone.
-                    </p>
-                </div>
+                
 
             </div>
         </div>
@@ -2473,29 +2464,20 @@ class MetaFoundry_Admin {
             );
         }
 
-        // Encode JSON.
-        $json = wp_json_encode(
-            $export_data,
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
-        );
-
-        if ( false === $json ) {
-            wp_die( 'Unable to generate the export file.' );
-        }
-
         // Download JSON file.
         $filename = 'metafoundry-export-' . gmdate( 'Y-m-d-H-i-s' ) . '.json';
 
         nocache_headers();
 
-        header( 'Content-Type: application/json; charset=utf-8' );
         header(
             'Content-Disposition: attachment; filename="' . $filename . '"'
         );
-        header( 'Content-Length: ' . strlen( $json ) );
 
-        echo $json;
-        exit;
+        wp_send_json(
+            $export_data,
+            200,
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+        );
     }
 
 
@@ -2640,6 +2622,7 @@ class MetaFoundry_Admin {
                             <?php
                             echo esc_html(
                                 sprintf(
+                                    // translators: %d is the one-based rule group number.
                                     __( 'Rule Group %d', 'metafoundry' ),
                                     $group_index + 1
                                 )
