@@ -53,16 +53,16 @@ class MetaFoundry_Flexible_Content {
         $token_seed  = preg_replace( '/[^A-Za-z0-9_]/', '_', $input_id );
         $index_token = '__MF_FLEX_INDEX_' . $token_seed . '__';
 
-        echo '<div class="mf-editor-field mf-editor-flexible-field"'
-            . ' data-mf-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
-            . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
-            . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
-            . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
-            . ' data-mf-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
-            . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
+        echo '<div class="metafoundry-editor-field metafoundry-editor-flexible-field"'
+            . ' data-metafoundry-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
+            . ' data-metafoundry-input-name="' . esc_attr( $input_name ) . '"'
+            . ' data-metafoundry-required="' . ( $required ? '1' : '0' ) . '"'
+            . ' data-metafoundry-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+            . ' data-metafoundry-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
+            . ' data-metafoundry-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
 
-        echo '<div class="mf-flexible-content" data-index-token="' . esc_attr( $index_token ) . '">';
-        echo '<div class="mf-flexible-content-rows">';
+        echo '<div class="metafoundry-flexible-content" data-index-token="' . esc_attr( $index_token ) . '">';
+        echo '<div class="metafoundry-flexible-content-rows">';
 
         foreach ( $rows as $row_index => $row ) {
             if ( is_array( $row ) ) {
@@ -71,10 +71,10 @@ class MetaFoundry_Flexible_Content {
         }
 
         echo '</div>';
-        echo '<template class="mf-flexible-content-template">';
+        echo '<template class="metafoundry-flexible-content-template">';
         self::render_row( $layouts, array(), $input_name, $input_id, $index_token );
         echo '</template>';
-        echo '<button type="button" class="button mf-add-flexible-row">+ Add Content Block</button>';
+        echo '<button type="button" class="button metafoundry-add-flexible-row">+ Add Content Block</button>';
         echo '</div>';
         echo '</div>';
     }
@@ -90,15 +90,15 @@ class MetaFoundry_Flexible_Content {
             ? sanitize_key( $row['acf_fc_layout'] )
             : ( ! empty( $layouts[0]['name'] ) ? sanitize_key( $layouts[0]['name'] ) : '' );
 
-        echo '<div class="mf-flexible-row" data-row-index="' . esc_attr( $row_index ) . '">';
-        echo '<div class="mf-flexible-row-header">';
+        echo '<div class="metafoundry-flexible-row" data-row-index="' . esc_attr( $row_index ) . '">';
+        echo '<div class="metafoundry-flexible-row-header">';
         echo '<strong>Content Block</strong>';
-        echo '<button type="button" class="button-link-delete mf-remove-flexible-row">Remove</button>';
+        echo '<button type="button" class="button-link-delete metafoundry-remove-flexible-row">Remove</button>';
         echo '</div>';
 
-        echo '<p class="mf-flexible-layout-selector">';
+        echo '<p class="metafoundry-flexible-layout-selector">';
         echo '<label>Layout</label>';
-        echo '<select class="widefat mf-flexible-layout-select" name="' . esc_attr( $row_name . '[acf_fc_layout]' ) . '">';
+        echo '<select class="widefat metafoundry-flexible-layout-select" name="' . esc_attr( $row_name . '[acf_fc_layout]' ) . '">';
         echo '<option value="">Select a layout</option>';
 
         foreach ( $layouts as $layout ) {
@@ -126,7 +126,7 @@ class MetaFoundry_Flexible_Content {
                 ? $row[ $layout_name ]
                 : array();
 
-            echo '<div class="mf-flexible-layout-panel" data-layout="' . esc_attr( $layout_name ) . '" ';
+            echo '<div class="metafoundry-flexible-layout-panel" data-layout="' . esc_attr( $layout_name ) . '" ';
             echo $selected === $layout_name ? '' : 'hidden';
             echo '>';
 

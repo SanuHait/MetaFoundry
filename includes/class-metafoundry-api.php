@@ -14,10 +14,10 @@ defined( 'ABSPATH' ) || exit;
  * @param string $return_format Return format: id, url, or array.
  * @return mixed
  */
-if ( ! function_exists( 'mf_format_image_value' ) ) {
+if ( ! function_exists( 'metafoundry_format_image_value' ) ) {
 
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
-    function mf_format_image_value( $value, $return_format = 'id' ) {
+    function metafoundry_format_image_value( $value, $return_format = 'id' ) {
 
         $attachment_id = absint( $value );
 
@@ -87,10 +87,10 @@ if ( ! function_exists( 'mf_format_image_value' ) ) {
  * @param mixed $value Stored field value.
  * @return mixed
  */
-if ( ! function_exists( 'mf_format_field_value' ) ) {
+if ( ! function_exists( 'metafoundry_format_field_value' ) ) {
 
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
-    function mf_format_field_value( $field, $value, $return_format = '' ) {
+    function metafoundry_format_field_value( $field, $value, $return_format = '' ) {
 
         if ( ! is_array( $field ) || ! isset( $field['type'] ) ) {
             return $value;
@@ -110,7 +110,7 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
 
         // Format image fields.
         if ( 'image' === $field_type ) {
-            return mf_format_image_value( $value, $return_format );
+            return metafoundry_format_image_value( $value, $return_format );
         }
 
         // Format gallery fields as a list of image values.
@@ -124,7 +124,7 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
 
             foreach ( $value as $attachment_id ) {
 
-                $formatted_value = mf_format_image_value(
+                $formatted_value = metafoundry_format_image_value(
                     $attachment_id,
                     $return_format
                 );
@@ -154,7 +154,7 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
                 $sub_name = sanitize_key( $sub_field['name'] );
 
                 if ( array_key_exists( $sub_name, $value ) ) {
-                    $value[ $sub_name ] = mf_format_field_value(
+                    $value[ $sub_name ] = metafoundry_format_field_value(
                         $sub_field,
                         $value[ $sub_name ],
                         ''
@@ -217,7 +217,7 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
 
                     if ( array_key_exists( $sub_name, $row_values ) ) {
 
-                        $formatted_value = mf_format_field_value(
+                        $formatted_value = metafoundry_format_field_value(
                             $sub_field,
                             $row_values[ $sub_name ],
                             ''
@@ -244,10 +244,10 @@ if ( ! function_exists( 'mf_format_field_value' ) ) {
  * @param array    $options Optional return-format overrides.
  * @return array
  */
-if ( ! function_exists( 'mf_get_fields' ) ) {
+if ( ! function_exists( 'metafoundry_get_fields' ) ) {
 
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
-    function mf_get_fields( $post_id = null, $options = array() ) {
+    function metafoundry_get_fields( $post_id = null, $options = array() ) {
 
         if ( null === $post_id ) {
             $post_id = get_the_ID();
@@ -277,7 +277,7 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
 
             $fields = get_post_meta(
                 $group->ID,
-                '_mf_fields',
+                '_metafoundry_fields',
                 true
             );
 
@@ -295,7 +295,7 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
 
                 $raw_value = get_post_meta(
                     $post_id,
-                    '_mf_field_' . $name,
+                    '_metafoundry_field_' . $name,
                     true
                 );
 
@@ -303,7 +303,7 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
                     ? sanitize_key( $options['return_format'] )
                     : '';
 
-                $values[ $name ] = mf_format_field_value(
+                $values[ $name ] = metafoundry_format_field_value(
                     $field,
                     $raw_value,
                     $return_format
@@ -323,12 +323,12 @@ if ( ! function_exists( 'mf_get_fields' ) ) {
  * @param array    $options    Optional return-format overrides.
  * @return mixed
  */
-if ( ! function_exists( 'mf_get_field' ) ) {
+if ( ! function_exists( 'metafoundry_get_field' ) ) {
 
     // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Public API function retained for backward compatibility.
-    function mf_get_field( $field_name, $post_id = null, $options = array() ) {
+    function metafoundry_get_field( $field_name, $post_id = null, $options = array() ) {
 
-        $fields = mf_get_fields( $post_id, $options );
+        $fields = metafoundry_get_fields( $post_id, $options );
 
         $field_name = sanitize_key( $field_name );
 

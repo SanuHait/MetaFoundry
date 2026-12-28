@@ -2,7 +2,7 @@ jQuery(function ($) {
 
     'use strict';
 
-    const $groups = $('#mf-location-groups');
+    const $groups = $('#metafoundry-location-groups');
 
     if (!$groups.length) {
         return;
@@ -10,7 +10,7 @@ jQuery(function ($) {
 
     function updateNames() {
 
-        $groups.find('.mf-location-group').each(function (groupIndex) {
+        $groups.find('.metafoundry-location-group').each(function (groupIndex) {
 
             const $group = $(this);
 
@@ -22,14 +22,14 @@ jQuery(function ($) {
                     $(this).attr(
                         'name',
                         name.replace(
-                            /mf_location_rules\[groups\]\[\d+\]/,
-                            'mf_location_rules[groups][' + groupIndex + ']'
+                            /metafoundry_location_rules\[groups\]\[\d+\]/,
+                            'metafoundry_location_rules[groups][' + groupIndex + ']'
                         )
                     );
                 }
             });
 
-            $group.find('.mf-location-rule').each(function (ruleIndex) {
+            $group.find('.metafoundry-location-rule').each(function (ruleIndex) {
 
                 $(this).find('[name]').each(function () {
 
@@ -47,7 +47,7 @@ jQuery(function ($) {
                 });
             });
 
-            $group.find('.mf-location-group-header strong').text(
+            $group.find('.metafoundry-location-group-header strong').text(
                 'Rule Group ' + (groupIndex + 1)
             );
         });
@@ -55,22 +55,22 @@ jQuery(function ($) {
 
     function updateRuleVisibility($rule) {
 
-        const param = $rule.find('.mf-location-param').val();
+        const param = $rule.find('.metafoundry-location-param').val();
 
-        $rule.find('.mf-location-value').each(function () {
+        $rule.find('.metafoundry-location-value').each(function () {
 
             const $input = $(this);
 
             const visible =
-                (param === 'post_type' && $input.hasClass('mf-location-post-type')) ||
-                (param === 'post_id' && $input.hasClass('mf-location-post-id')) ||
-                (param === 'page_template' && $input.hasClass('mf-location-template'));
+                (param === 'post_type' && $input.hasClass('metafoundry-location-post-type')) ||
+                (param === 'post_id' && $input.hasClass('metafoundry-location-post-id')) ||
+                (param === 'page_template' && $input.hasClass('metafoundry-location-template'));
 
             $input.prop('hidden', !visible);
             $input.prop('disabled', !visible);
         });
 
-        const $taxonomy = $rule.find('.mf-location-taxonomy-fields');
+        const $taxonomy = $rule.find('.metafoundry-location-taxonomy-fields');
 
         $taxonomy.prop('hidden', param !== 'taxonomy_term');
 
@@ -82,7 +82,7 @@ jQuery(function ($) {
 
     function updateAllRules() {
 
-        $groups.find('.mf-location-rule').each(function () {
+        $groups.find('.metafoundry-location-rule').each(function () {
             updateRuleVisibility($(this));
         });
 
@@ -90,17 +90,17 @@ jQuery(function ($) {
     }
 
     // Change rule parameter.
-    $groups.on('change', '.mf-location-param', function () {
+    $groups.on('change', '.metafoundry-location-param', function () {
 
-        updateRuleVisibility($(this).closest('.mf-location-rule'));
+        updateRuleVisibility($(this).closest('.metafoundry-location-rule'));
         updateNames();
     });
 
     // Add a rule to a group.
-    $groups.on('click', '.mf-add-location-rule', function () {
+    $groups.on('click', '.metafoundry-add-location-rule', function () {
 
-        const $group = $(this).closest('.mf-location-group');
-        const $firstRule = $group.find('.mf-location-rule').first();
+        const $group = $(this).closest('.metafoundry-location-group');
+        const $firstRule = $group.find('.metafoundry-location-rule').first();
 
         if (!$firstRule.length) {
             return;
@@ -114,15 +114,15 @@ jQuery(function ($) {
 
         $newRule.find('input').val('');
 
-        $group.find('.mf-location-rules').append($newRule);
+        $group.find('.metafoundry-location-rules').append($newRule);
 
         updateAllRules();
     });
 
     // Add a new rule group.
-    $('#mf-add-location-group').on('click', function () {
+    $('#metafoundry-add-location-group').on('click', function () {
 
-        const $firstGroup = $groups.find('.mf-location-group').first();
+        const $firstGroup = $groups.find('.metafoundry-location-group').first();
 
         if (!$firstGroup.length) {
             return;
@@ -130,9 +130,9 @@ jQuery(function ($) {
 
         const $newGroup = $firstGroup.clone();
 
-        $newGroup.find('.mf-location-rules').empty();
+        $newGroup.find('.metafoundry-location-rules').empty();
 
-        const $firstRule = $firstGroup.find('.mf-location-rule').first();
+        const $firstRule = $firstGroup.find('.metafoundry-location-rule').first();
 
         if ($firstRule.length) {
 
@@ -144,10 +144,10 @@ jQuery(function ($) {
 
             $newRule.find('input').val('');
 
-            $newGroup.find('.mf-location-rules').append($newRule);
+            $newGroup.find('.metafoundry-location-rules').append($newRule);
         }
 
-        $newGroup.find('.mf-location-relation').val('AND');
+        $newGroup.find('.metafoundry-location-relation').val('AND');
 
         $groups.append($newGroup);
 
@@ -155,12 +155,12 @@ jQuery(function ($) {
     });
 
     // Remove a rule.
-    $groups.on('click', '.mf-remove-location-rule', function () {
+    $groups.on('click', '.metafoundry-remove-location-rule', function () {
 
-        const $rule = $(this).closest('.mf-location-rule');
-        const $ruleGroup = $rule.closest('.mf-location-group');
+        const $rule = $(this).closest('.metafoundry-location-rule');
+        const $ruleGroup = $rule.closest('.metafoundry-location-group');
 
-        if ($ruleGroup.find('.mf-location-rule').length <= 1) {
+        if ($ruleGroup.find('.metafoundry-location-rule').length <= 1) {
             alert('Each rule group must contain at least one rule.');
             return;
         }
@@ -171,14 +171,14 @@ jQuery(function ($) {
     });
 
     // Remove a group.
-    $groups.on('click', '.mf-remove-rule-group', function () {
+    $groups.on('click', '.metafoundry-remove-rule-group', function () {
 
-        if ($groups.find('.mf-location-group').length <= 1) {
+        if ($groups.find('.metafoundry-location-group').length <= 1) {
             alert('At least one rule group is required.');
             return;
         }
 
-        $(this).closest('.mf-location-group').remove();
+        $(this).closest('.metafoundry-location-group').remove();
 
         updateNames();
     });

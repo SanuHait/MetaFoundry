@@ -14,8 +14,8 @@ jQuery(function ($) {
     function getNextIndex($repeater) {
         let maxIndex = -1;
 
-        $repeater.children('.mf-repeater-rows')
-            .children('.mf-repeater-row')
+        $repeater.children('.metafoundry-repeater-rows')
+            .children('.metafoundry-repeater-row')
             .each(function () {
                 const index = parseInt($(this).attr('data-row-index'), 10);
 
@@ -35,7 +35,7 @@ jQuery(function ($) {
             return;
         }
 
-        $container.find('textarea.mf-wysiwyg').each(function () {
+        $container.find('textarea.metafoundry-wysiwyg').each(function () {
             const textarea = this;
             const editorId = textarea.id;
 
@@ -65,7 +65,7 @@ jQuery(function ($) {
             return;
         }
 
-        $container.find('textarea.mf-wysiwyg').each(function () {
+        $container.find('textarea.metafoundry-wysiwyg').each(function () {
             const editorId = this.id;
 
             if (editorId && this.dataset.mfEditorInitialized === '1') {
@@ -84,7 +84,7 @@ jQuery(function ($) {
             return;
         }
 
-        $container.find('.mf-repeater-rows').each(function () {
+        $container.find('.metafoundry-repeater-rows').each(function () {
             const $rows = $(this);
 
             if ($rows.hasClass('ui-sortable')) {
@@ -92,9 +92,9 @@ jQuery(function ($) {
             }
 
             $rows.sortable({
-                handle: '.mf-repeater-drag',
-                items: '> .mf-repeater-row',
-                placeholder: 'mf-repeater-sort-placeholder',
+                handle: '.metafoundry-repeater-drag',
+                items: '> .metafoundry-repeater-row',
+                placeholder: 'metafoundry-repeater-sort-placeholder',
                 tolerance: 'pointer'
             });
         });
@@ -113,12 +113,12 @@ jQuery(function ($) {
     /**
      * Add repeater row.
      */
-    $(document).on('click', '.mf-add-repeater-row', function (event) {
+    $(document).on('click', '.metafoundry-add-repeater-row', function (event) {
         event.preventDefault();
 
-        const $repeater = $(this).closest('.mf-repeater');
-        const $template = $repeater.children('.mf-repeater-template');
-        const $rows = $repeater.children('.mf-repeater-rows');
+        const $repeater = $(this).closest('.metafoundry-repeater');
+        const $template = $repeater.children('.metafoundry-repeater-template');
+        const $rows = $repeater.children('.metafoundry-repeater-rows');
 
         if (!$template.length || !$rows.length) {
             return;
@@ -146,14 +146,14 @@ jQuery(function ($) {
     /**
      * Remove repeater row.
      */
-    $(document).on('click', '.mf-remove-repeater-row', function (event) {
+    $(document).on('click', '.metafoundry-remove-repeater-row', function (event) {
         event.preventDefault();
 
         if (!window.confirm('Are you sure you want to remove this row?')) {
             return;
         }
 
-        const $row = $(this).closest('.mf-repeater-row');
+        const $row = $(this).closest('.metafoundry-repeater-row');
 
         removeWysiwyg($row);
 
@@ -163,19 +163,19 @@ jQuery(function ($) {
     /**
      * Add a Flexible Content row.
      */
-    $(document).on('click', '.mf-add-flexible-row', function (event) {
+    $(document).on('click', '.metafoundry-add-flexible-row', function (event) {
         event.preventDefault();
 
-        const $flexible = $(this).closest('.mf-flexible-content');
-        const $template = $flexible.children('.mf-flexible-content-template');
-        const $rows = $flexible.children('.mf-flexible-content-rows');
+        const $flexible = $(this).closest('.metafoundry-flexible-content');
+        const $template = $flexible.children('.metafoundry-flexible-content-template');
+        const $rows = $flexible.children('.metafoundry-flexible-content-rows');
         const token = $flexible.attr('data-index-token');
 
         if (!$template.length || !$rows.length || !token) {
             return;
         }
 
-        const index = $rows.children('.mf-flexible-row').length;
+        const index = $rows.children('.metafoundry-flexible-row').length;
         const html = $template.html().split(token).join(String(index));
         const $row = $(html);
 
@@ -185,19 +185,19 @@ jQuery(function ($) {
         $(document).trigger('mf:repeater-row-added', [$row]);
     });
 
-    $(document).on('click', '.mf-remove-flexible-row', function (event) {
+    $(document).on('click', '.metafoundry-remove-flexible-row', function (event) {
         event.preventDefault();
 
-        const $row = $(this).closest('.mf-flexible-row');
+        const $row = $(this).closest('.metafoundry-flexible-row');
         removeWysiwyg($row);
         $row.remove();
     });
 
-    $(document).on('change', '.mf-flexible-layout-select', function () {
-        const $row = $(this).closest('.mf-flexible-row');
+    $(document).on('change', '.metafoundry-flexible-layout-select', function () {
+        const $row = $(this).closest('.metafoundry-flexible-row');
         const layout = $(this).val();
 
-        $row.find('.mf-flexible-layout-panel').each(function () {
+        $row.find('.metafoundry-flexible-layout-panel').each(function () {
             $(this).prop('hidden', $(this).attr('data-layout') !== layout);
         });
     });

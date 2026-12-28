@@ -43,27 +43,27 @@ class MetaFoundry_Admin {
         );
 
         add_action(
-            'admin_post_mf_save_field_group',
+            'admin_post_metafoundry_save_field_group',
             array( $this, 'save_field_group' )
         );
 
         add_action(
-            'admin_post_mf_delete_field_group',
+            'admin_post_metafoundry_delete_field_group',
             array( $this, 'delete_field_group' )
         );
 
         add_action(
-            'admin_post_mf_export_field_groups',
+            'admin_post_metafoundry_export_field_groups',
             array( $this, 'export_field_groups' )
         );
 
         add_action(
-            'admin_post_mf_import_field_groups',
+            'admin_post_metafoundry_import_field_groups',
             array( $this, 'import_field_groups' )
         );
 
         add_action(
-            'admin_post_mf_confirm_import_field_groups',
+            'admin_post_metafoundry_confirm_import_field_groups',
             array( $this, 'confirm_import_field_groups' )
         );
     }
@@ -119,12 +119,12 @@ class MetaFoundry_Admin {
         $this->check_permissions();
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status parameters; no state is changed.
-        if ( isset( $_GET['mf_imported'], $_GET['mf_skipped'] ) ) {
+        if ( isset( $_GET['metafoundry_imported'], $_GET['metafoundry_skipped'] ) ) {
 
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status parameter.
-            $imported = absint( $_GET['mf_imported'] );
+            $imported = absint( $_GET['metafoundry_imported'] );
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status parameter.
-            $skipped  = absint( $_GET['mf_skipped'] );
+            $skipped  = absint( $_GET['metafoundry_skipped'] );
 
             printf(
                 '<div class="notice notice-success is-dismissible"><p>%1$s</p></div>',
@@ -139,14 +139,14 @@ class MetaFoundry_Admin {
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Token only selects a temporary preview; no state is changed.
-        if ( ! empty( $_GET['mf_import_token'] ) ) {
+        if ( ! empty( $_GET['metafoundry_import_token'] ) ) {
             $this->render_import_preview();
             return;
         }
 
         $groups = get_posts(
             array(
-                'post_type'      => 'mf_field_group',
+                'post_type'      => 'metafoundry_group',
                 'post_status'    => array( 'publish', 'draft' ),
                 'posts_per_page' => -1,
                 'orderby'        => 'title',
@@ -155,15 +155,15 @@ class MetaFoundry_Admin {
         );
         ?>
 
-        <div class="wrap mf-wrap">
+        <div class="wrap metafoundry-wrap">
 
             <h1>Import / Export</h1>
 
-            <p class="mf-intro">
+            <p class="metafoundry-intro">
                 Import and export MetaFoundry field group configurations.
             </p>
 
-            <div class="mf-panel">
+            <div class="metafoundry-panel">
 
                 <h2>Export Field Groups</h2>
 
@@ -174,14 +174,14 @@ class MetaFoundry_Admin {
 
                     <input type="hidden"
                         name="action"
-                        value="mf_export_field_groups">
+                        value="metafoundry_export_field_groups">
 
-                    <?php wp_nonce_field( 'mf_export_field_groups' ); ?>
+                    <?php wp_nonce_field( 'metafoundry_export_field_groups' ); ?>
 
                     <p>
                         <label>
                             <input type="checkbox"
-                                id="mf-select-all-groups">
+                                id="metafoundry-select-all-groups">
                             <strong>Select All Field Groups</strong>
                         </label>
                     </p>
@@ -190,14 +190,14 @@ class MetaFoundry_Admin {
 
                     <?php if ( ! empty( $groups ) ) : ?>
 
-                        <div class="mf-export-groups-list">
+                        <div class="metafoundry-export-groups-list">
 
                             <?php foreach ( $groups as $group ) : ?>
 
                                 <p>
                                     <label>
                                         <input type="checkbox"
-                                            class="mf-export-group"
+                                            class="metafoundry-export-group"
                                             name="group_ids[]"
                                             value="<?php echo esc_attr( $group->ID ); ?>">
 
@@ -225,7 +225,7 @@ class MetaFoundry_Admin {
 
             </div>
 
-            <div class="mf-panel">
+            <div class="metafoundry-panel">
 
                 <h2>Import Field Groups</h2>
 
@@ -239,12 +239,12 @@ class MetaFoundry_Admin {
 
                     <input type="hidden"
                         name="action"
-                        value="mf_import_field_groups">
+                        value="metafoundry_import_field_groups">
 
-                    <?php wp_nonce_field( 'mf_import_field_groups' ); ?>
+                    <?php wp_nonce_field( 'metafoundry_import_field_groups' ); ?>
 
                     <input type="file"
-                        name="mf_import_file"
+                        name="metafoundry_import_file"
                         accept=".json,application/json"
                         required>
 
@@ -271,22 +271,12 @@ class MetaFoundry_Admin {
             wp_die( 'You do not have permission to import field groups.' );
         }
 
-        check_admin_referer( 'mf_import_field_groups' );
+        check_admin_referer( 'metafoundry_import_field_groups' );
 
-        $raw_file = isset( $_FILES['mf_import_file'] ) && is_array( $_FILES['mf_import_file'] )
+        $raw_file = isset( $_FILES['metafoundry_import_file'] ) && is_array( $_FILES['metafoundry_import_file'] )
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Upload metadata is validated and normalized below before use.
-            ? $_FILES['mf_import_file']
+            ? $_FILES['metafoundry_import_file']
             : array();
-
-        if (
-            ! isset( $raw_file['error'] ) ||
-            UPLOAD_ERR_OK !== (int) $raw_file['error'] ||
-            ! isset( $raw_file['tmp_name'] ) ||
-            ! is_string( $raw_file['tmp_name'] ) ||
-            ! is_uploaded_file( $raw_file['tmp_name'] )
-        ) {
-            wp_die( 'Please upload a valid JSON file.' );
-        }
 
         $file = array(
             'name'     => isset( $raw_file['name'] ) && is_scalar( $raw_file['name'] )
@@ -295,11 +285,37 @@ class MetaFoundry_Admin {
             'size'     => isset( $raw_file['size'] ) && is_numeric( $raw_file['size'] )
                 ? absint( $raw_file['size'] )
                 : 0,
-            'tmp_name' => $raw_file['tmp_name'],
+            'tmp_name' => isset( $raw_file['tmp_name'] ) &&
+                is_string( $raw_file['tmp_name'] )
+                    ? $raw_file['tmp_name']
+                    : '',
         );
 
+        
+        if ( empty( $file['name'] ) ) {
+            wp_die( 'Please upload a valid JSON file.' );
+        }
+        if (
+            ! isset( $raw_file['error'] ) ||
+            ! is_numeric( $raw_file['error'] ) ||
+            UPLOAD_ERR_OK !== (int) $raw_file['error'] ||
+            ! isset( $raw_file['tmp_name'] ) ||
+            ! is_string( $raw_file['tmp_name'] ) ||
+            ! is_uploaded_file( $raw_file['tmp_name'] )
+        ) {
+            wp_die( 'Please upload a valid JSON file.' );
+        }
+
+        
+
         // Limit upload size to 5 MB.
-        if ( $file['size'] > 5 * MB_IN_BYTES ) {
+        $actual_file_size = filesize( $file['tmp_name'] );
+
+        if (
+            false === $actual_file_size ||
+            $actual_file_size > 5 * MB_IN_BYTES ||
+            $file['size'] > 5 * MB_IN_BYTES
+        ) {
             wp_die( 'The import file must be smaller than 5 MB.' );
         }
 
@@ -336,7 +352,9 @@ class MetaFoundry_Admin {
             wp_die( 'This is not a valid MetaFoundry export file.' );
         }
 
-        // Validate individual groups.
+        // Validate and sanitize individual groups before storing anything in a transient.
+        $sanitized_groups = array();
+
         foreach ( $data['groups'] as $group ) {
 
             if (
@@ -354,12 +372,109 @@ class MetaFoundry_Admin {
             ) {
                 wp_die( 'The import file contains invalid location rules.' );
             }
+
+            if ( ! is_scalar( $group['title'] ) ) {
+                wp_die( 'The import file contains an invalid field group title.' );
+            }
+
+            $title = sanitize_text_field( (string) $group['title'] );
+            $clean_fields = $this->sanitize_field_definitions( $group['fields'] );
+            if (
+                '' === $title ||
+                ! $this->has_valid_import_field_definitions( $group['fields'], $clean_fields )
+            ) {
+                wp_die( 'The import file contains invalid field definitions.' );
+            }
+            
+            $clean_location_rules = array();
+
+            if ( isset( $group['location_rules'] ) ) {
+
+                if ( ! is_array( $group['location_rules'] ) ) {
+                    wp_die( 'The import file contains invalid location rules.' );
+                }
+
+                $clean_location_rules = $group['location_rules'];
+
+                if ( ! empty( $clean_location_rules ) ) {
+
+                    if ( ! isset( $clean_location_rules['groups'] ) ||
+                        ! is_array( $clean_location_rules['groups'] )
+                    ) {
+                        wp_die( 'The import file contains invalid location rules.' );
+                    }
+
+                    foreach ( $clean_location_rules['groups'] as $group_index => $rule_group ) {
+
+                        if ( ! is_array( $rule_group ) ) {
+                            wp_die( 'The import file contains invalid location rules.' );
+                        }
+
+                        $clean_location_rules['groups'][ $group_index ]['relation'] =
+                            isset( $rule_group['relation'] ) &&
+                            is_string( $rule_group['relation'] )
+                                ? strtoupper( sanitize_text_field( $rule_group['relation'] ) )
+                                : '';
+
+                        if ( ! isset( $rule_group['rules'] ) || ! is_array( $rule_group['rules'] ) ) {
+                            wp_die( 'The import file contains invalid location rules.' );
+                        }
+
+                        foreach ( $rule_group['rules'] as $rule_index => $rule ) {
+
+                            if ( ! is_array( $rule ) ) {
+                                wp_die( 'The import file contains invalid location rules.' );
+                            }
+
+                            $clean_location_rules['groups'][ $group_index ]['rules'][ $rule_index ] = array(
+                                'param'    => isset( $rule['param'] ) && is_string( $rule['param'] )
+                                    ? sanitize_key( $rule['param'] )
+                                    : '',
+                                'operator' => isset( $rule['operator'] ) && is_string( $rule['operator'] )
+                                    ? sanitize_text_field( $rule['operator'] )
+                                    : '',
+                                'value'    => isset( $rule['value'] ) && is_scalar( $rule['value'] )
+                                    ? sanitize_text_field( (string) $rule['value'] )
+                                    : '',
+                            );
+
+                            if ( isset( $rule['taxonomy'] ) ) {
+                                $clean_location_rules['groups'][ $group_index ]['rules'][ $rule_index ]['taxonomy'] =
+                                    is_string( $rule['taxonomy'] )
+                                        ? sanitize_key( $rule['taxonomy'] )
+                                        : '';
+                            }
+                        }
+                    }
+
+                    if ( ! $this->has_valid_location_rule_structure( $clean_location_rules ) ) {
+                        wp_die( 'The import file contains invalid location rules.' );
+                    }
+                }
+            }
+
+
+            $sanitized_groups[] = array(
+                'title'          => $title,
+                'status'         => isset( $group['status'] ) &&
+                    in_array( $group['status'], array( 'publish', 'draft' ), true )
+                        ? $group['status']
+                        : 'draft',
+                'fields'         => $clean_fields,
+                'location_rules' => $clean_location_rules,
+            );
         }
+
+        $data = array(
+            'format'  => 'metafoundry',
+            'version' => 1,
+            'groups'  => $sanitized_groups,
+        );
 
         // Store validated data temporarily.
         $token = wp_generate_password( 32, false, false );
 
-        $transient_key = 'mf_import_preview_' .
+        $transient_key = 'metafoundry_import_preview_' .
             get_current_user_id() . '_' . $token;
 
         set_transient(
@@ -373,7 +488,7 @@ class MetaFoundry_Admin {
             add_query_arg(
                 array(
                     'page'             => 'metafoundry-import-export',
-                    'mf_import_token'  => $token,
+                    'metafoundry_import_token'  => $token,
                 ),
                 admin_url( 'admin.php' )
             )
@@ -386,13 +501,13 @@ class MetaFoundry_Admin {
     private function render_import_preview() {
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only token check for a temporary preview.
-        if ( empty( $_GET['mf_import_token'] ) ) {
+        if ( empty( $_GET['metafoundry_import_token'] ) ) {
             return;
         }
 
         $token = sanitize_text_field(
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only token used to retrieve a temporary preview.
-            wp_unslash( $_GET['mf_import_token'] )
+            wp_unslash( $_GET['metafoundry_import_token'] )
         );
 
         if ( ! preg_match( '/^[a-zA-Z0-9]{32}$/', $token ) ) {
@@ -400,7 +515,7 @@ class MetaFoundry_Admin {
             return;
         }
 
-        $transient_key = 'mf_import_preview_' .
+        $transient_key = 'metafoundry_import_preview_' .
             get_current_user_id() . '_' . $token;
 
         $data = get_transient( $transient_key );
@@ -421,9 +536,9 @@ class MetaFoundry_Admin {
                 action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
             >
 
-                <?php wp_nonce_field( 'mf_confirm_import_field_groups' ); ?>
+                <?php wp_nonce_field( 'metafoundry_confirm_import_field_groups' ); ?>
 
-                <input type="hidden" name="action" value="mf_confirm_import_field_groups">
+                <input type="hidden" name="action" value="metafoundry_confirm_import_field_groups">
 
                 <input
                     type="hidden"
@@ -433,7 +548,7 @@ class MetaFoundry_Admin {
 
                 <p>
                     <label>
-                        <input type="checkbox" id="mf-import-select-all">
+                        <input type="checkbox" id="metafoundry-import-select-all">
                         <strong>Select All</strong>
                     </label>
                 </p>
@@ -456,7 +571,7 @@ class MetaFoundry_Admin {
                                 <td>
                                     <input
                                         type="checkbox"
-                                        class="mf-import-group"
+                                        class="metafoundry-import-group"
                                         name="group_indexes[]"
                                         value="<?php echo esc_attr( $index ); ?>"
                                     >
@@ -504,9 +619,9 @@ class MetaFoundry_Admin {
 
         wp_enqueue_style(
             'metafoundry-admin',
-            METAF_URL . 'admin/assets/css/admin.css',
+            METAFOUNDRY_URL . 'admin/assets/css/admin.css',
             array(),
-            METAF_VERSION
+            METAFOUNDRY_VERSION
         );
 
         wp_enqueue_media();
@@ -515,17 +630,17 @@ class MetaFoundry_Admin {
 
         wp_enqueue_script(
             'metafoundry-field-builder',
-            METAF_URL . 'admin/assets/js/field-builder.js',
+            METAFOUNDRY_URL . 'admin/assets/js/field-builder.js',
             array( 'jquery', 'jquery-ui-sortable' ),
-            METAF_VERSION,
+            METAFOUNDRY_VERSION,
             true
         );
 
         wp_enqueue_script(
             'metafoundry-location-rules',
-            METAF_URL . 'admin/assets/js/location-rules.js',
+            METAFOUNDRY_URL . 'admin/assets/js/location-rules.js',
             array( 'jquery' ),
-            METAF_VERSION,
+            METAFOUNDRY_VERSION,
             true
         );
     }
@@ -537,17 +652,17 @@ class MetaFoundry_Admin {
 
         $this->check_permissions();
         ?>
-        <div class="wrap mf-wrap">
+        <div class="wrap metafoundry-wrap">
 
             <h1>MetaFoundry</h1>
 
-            <p class="mf-intro">
+            <p class="metafoundry-intro">
                 Build and manage reusable custom field groups for WordPress.
             </p>
 
-            <div class="mf-dashboard-grid">
+            <div class="metafoundry-dashboard-grid">
 
-                <div class="mf-panel">
+                <div class="metafoundry-panel">
                     <h2>Field Groups</h2>
 
                     <p>
@@ -573,7 +688,7 @@ class MetaFoundry_Admin {
             wp_die( 'You do not have permission to import field groups.' );
         }
 
-        check_admin_referer( 'mf_confirm_import_field_groups' );
+        check_admin_referer( 'metafoundry_confirm_import_field_groups' );
 
         $token = isset( $_POST['import_token'] )
             ? sanitize_text_field( wp_unslash( $_POST['import_token'] ) )
@@ -583,7 +698,7 @@ class MetaFoundry_Admin {
             wp_die( 'Invalid import request.' );
         }
 
-        $transient_key = 'mf_import_preview_' .
+        $transient_key = 'metafoundry_import_preview_' .
             get_current_user_id() . '_' . $token;
 
         $data = get_transient( $transient_key );
@@ -637,7 +752,7 @@ class MetaFoundry_Admin {
             // Check for an existing group with the same title.
             $existing = get_posts(
                 array(
-                    'post_type'      => 'mf_field_group',
+                    'post_type'      => 'metafoundry_group',
                     'post_status'    => array( 'publish', 'draft', 'pending', 'private' ),
                     'title'          => $title,
                     'posts_per_page' => 1,
@@ -655,7 +770,7 @@ class MetaFoundry_Admin {
             $clean_fields = $this->sanitize_field_definitions( $group['fields'] );
 
             // Do not silently import a partially sanitized field group.
-            if ( count( $clean_fields ) !== count( $group['fields'] ) ) {
+            if ( ! $this->has_valid_import_field_definitions( $group['fields'], $clean_fields ) ) {
                 $skipped++;
                 continue;
             }
@@ -687,10 +802,22 @@ class MetaFoundry_Admin {
                     ? $group['status']
                     : 'draft';
 
+            // Preserve only structurally valid location rules. This prevents
+            // malformed imported arrays from reaching the rule evaluator.
+            $location_rules = isset( $group['location_rules'] ) &&
+                is_array( $group['location_rules'] )
+                    ? $group['location_rules']
+                    : array();
+
+            if ( ! $this->has_valid_location_rule_structure( $location_rules ) ) {
+                $skipped++;
+                continue;
+            }
+
             // Create the field group.
             $post_id = wp_insert_post(
                 array(
-                    'post_type'   => 'mf_field_group',
+                    'post_type'   => 'metafoundry_group',
                     'post_title'  => $title,
                     'post_status' => $status,
                 ),
@@ -705,26 +832,15 @@ class MetaFoundry_Admin {
             // Preserve field definitions and nested configurations.
             update_post_meta(
                 $post_id,
-                '_mf_fields',
+                '_metafoundry_fields',
                 $clean_fields
             );
 
-            // Preserve only structurally valid location rules. This prevents
-            // malformed imported arrays from reaching the rule evaluator.
-            $location_rules = isset( $group['location_rules'] ) &&
-                is_array( $group['location_rules'] )
-                    ? $group['location_rules']
-                    : array();
-
-            if ( ! $this->has_valid_location_rule_structure( $location_rules ) ) {
-                wp_delete_post( $post_id, true );
-                $skipped++;
-                continue;
-            }
+            
 
             update_post_meta(
                 $post_id,
-                '_mf_location_rules',
+                '_metafoundry_location_rules',
                 $location_rules
             );
 
@@ -737,8 +853,8 @@ class MetaFoundry_Admin {
             add_query_arg(
                 array(
                     'page'         => 'metafoundry-import-export',
-                    'mf_imported'  => $imported,
-                    'mf_skipped'   => $skipped,
+                    'metafoundry_imported'  => $imported,
+                    'metafoundry_skipped'   => $skipped,
                 ),
                 admin_url( 'admin.php' )
             )
@@ -756,7 +872,7 @@ class MetaFoundry_Admin {
 
         $groups = get_posts(
             array(
-                'post_type'      => 'mf_field_group',
+                'post_type'      => 'metafoundry_group',
                 'post_status'    => array( 'publish', 'draft' ),
                 'posts_per_page' => -1,
                 'orderby'        => 'date',
@@ -765,7 +881,7 @@ class MetaFoundry_Admin {
         );
         ?>
 
-        <div class="wrap mf-wrap">
+        <div class="wrap metafoundry-wrap">
 
             <h1 class="wp-heading-inline">Field Groups</h1>
 
@@ -780,7 +896,7 @@ class MetaFoundry_Admin {
 
             <?php if ( empty( $groups ) ) : ?>
 
-                <div class="mf-empty-state">
+                <div class="metafoundry-empty-state">
                     <h2>No field groups yet</h2>
 
                     <p>Create your first field group to get started.</p>
@@ -793,7 +909,7 @@ class MetaFoundry_Admin {
 
             <?php else : ?>
 
-                <table class="widefat striped mf-groups-table">
+                <table class="widefat striped metafoundry-groups-table">
 
                     <thead>
                         <tr>
@@ -811,7 +927,7 @@ class MetaFoundry_Admin {
                         <?php
                         $fields = get_post_meta(
                             $group->ID,
-                            '_mf_fields',
+                            '_metafoundry_fields',
                             true
                         );
 
@@ -856,18 +972,18 @@ class MetaFoundry_Admin {
 
                                 <form method="post"
                                       action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
-                                      class="mf-inline-form"
+                                      class="metafoundry-inline-form"
                                       onsubmit="return confirm('Delete this field group?');">
 
                                     <input type="hidden"
                                            name="action"
-                                           value="mf_delete_field_group">
+                                           value="metafoundry_delete_field_group">
 
                                     <input type="hidden"
                                            name="group_id"
                                            value="<?php echo esc_attr( $group->ID ); ?>">
 
-                                    <?php wp_nonce_field( 'mf_delete_field_group_' . $group->ID ); ?>
+                                    <?php wp_nonce_field( 'metafoundry_delete_field_group_' . $group->ID ); ?>
 
                                     <button type="submit" class="button-link-delete">
                                         Delete
@@ -907,17 +1023,17 @@ class MetaFoundry_Admin {
 
         if (
             $group_id &&
-            ( ! $group || 'mf_field_group' !== $group->post_type )
+            ( ! $group || 'metafoundry_group' !== $group->post_type )
         ) {
             wp_die( esc_html__( 'Field group not found.', 'metafoundry' ) );
         }
 
         $fields = $group
-            ? get_post_meta( $group_id, '_mf_fields', true )
+            ? get_post_meta( $group_id, '_metafoundry_fields', true )
             : array();
 
         $location = $group
-            ? get_post_meta( $group_id, '_mf_location_rules', true )
+            ? get_post_meta( $group_id, '_metafoundry_location_rules', true )
             : 'page';
 
         if ( ! is_string( $location ) || '' === $location ) {
@@ -931,7 +1047,7 @@ class MetaFoundry_Admin {
         $title = $group ? $group->post_title : '';
         ?>
 
-        <div class="wrap mf-wrap">
+        <div class="wrap metafoundry-wrap">
 
             <h1>
                 <?php echo $group ? 'Edit Field Group' : 'Add New Field Group'; ?>
@@ -941,24 +1057,24 @@ class MetaFoundry_Admin {
 
             <form method="post"
                   action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
-                  id="mf-field-group-form">
+                  id="metafoundry-field-group-form">
 
                 <input type="hidden"
                        name="action"
-                       value="mf_save_field_group">
+                       value="metafoundry_save_field_group">
 
                 <input type="hidden"
                        name="group_id"
                        value="<?php echo esc_attr( $group_id ); ?>">
 
-                <?php wp_nonce_field( 'mf_save_field_group' ); ?>
+                <?php wp_nonce_field( 'metafoundry_save_field_group' ); ?>
 
-                <div class="mf-editor-header">
+                <div class="metafoundry-editor-header">
 
                     <input type="text"
-                           id="mf-group-title"
+                           id="metafoundry-group-title"
                            name="group_title"
-                           class="mf-title-input"
+                           class="metafoundry-title-input"
                            value="<?php echo esc_attr( $title ); ?>"
                            placeholder="Enter field group title"
                            required>
@@ -971,7 +1087,7 @@ class MetaFoundry_Admin {
                 </div>
 
 
-                <div class="mf-panel" style="margin-bottom: 20px;">
+                <div class="metafoundry-panel" style="margin-bottom: 20px;">
 
                     <h2>Location Rules</h2>
 
@@ -983,7 +1099,7 @@ class MetaFoundry_Admin {
 
                         <tr>
                             <th>
-                                <label for="mf-location">Show this field group on</label>
+                                <label for="metafoundry-location">Show this field group on</label>
                             </th>
 
                             <td>
@@ -1000,9 +1116,9 @@ class MetaFoundry_Admin {
                 </div>
 
 
-                <div class="mf-panel mf-fields-panel">
+                <div class="metafoundry-panel metafoundry-fields-panel">
 
-                    <div class="mf-panel-heading">
+                    <div class="metafoundry-panel-heading">
 
                         <div>
                             <h2>Fields</h2>
@@ -1011,14 +1127,14 @@ class MetaFoundry_Admin {
 
                         <button type="button"
                                 class="button button-secondary"
-                                id="mf-add-field">
+                                id="metafoundry-add-field">
                             + Add Field
                         </button>
 
                     </div>
 
-                    <div id="mf-fields-list"
-                    class="mf-fields-list"
+                    <div id="metafoundry-fields-list"
+                    class="metafoundry-fields-list"
                     data-depth="0"
                     data-prefix="fields">
 
@@ -1030,14 +1146,14 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <p class="mf-no-fields"
+                    <p class="metafoundry-no-fields"
                        <?php echo empty( $fields ) ? '' : 'hidden'; ?>>
                         No fields added yet. Click Add Field to get started.
                     </p>
 
                 </div>
 
-                <div class="mf-editor-footer">
+                <div class="metafoundry-editor-footer">
 
                     <a class="button button-secondary"
                        href="<?php echo esc_url( admin_url( 'admin.php?page=metafoundry-field-groups' ) ); ?>">
@@ -1053,7 +1169,7 @@ class MetaFoundry_Admin {
 
             </form>
 
-            <template id="mf-field-row-template">
+            <template id="metafoundry-field-row-template">
                 <?php
                 $this->render_field_row(
                     '__INDEX_0__',
@@ -1155,25 +1271,25 @@ class MetaFoundry_Admin {
         $has_layouts = 'flexible_content' === $field['type'];
         ?>
 
-        <div class="mf-field-row" data-depth="<?php echo esc_attr( $depth ); ?>">
+        <div class="metafoundry-field-row" data-depth="<?php echo esc_attr( $depth ); ?>">
 
-            <div class="mf-field-row-top">
+            <div class="metafoundry-field-row-top">
 
-                <span class="mf-drag-handle">
+                <span class="metafoundry-drag-handle">
                     <span class="dashicons dashicons-move"></span>
                 </span>
 
-                <strong class="mf-field-row-title">
+                <strong class="metafoundry-field-row-title">
                     <?php echo esc_html( $field['label'] ?: 'New Field' ); ?>
                 </strong>
 
-                <button type="button" class="button-link-delete mf-remove-field">
+                <button type="button" class="button-link-delete metafoundry-remove-field">
                     Remove
                 </button>
 
                 <button
                     type="button"
-                    class="button mf-toggle-field"
+                    class="button metafoundry-toggle-field"
                     aria-expanded="true"
                     aria-label="Collapse field settings"
                 >
@@ -1183,15 +1299,15 @@ class MetaFoundry_Admin {
 
             </div>
 
-            <div class="mf-field-row-content">
+            <div class="metafoundry-field-row-content">
 
-                <div class="mf-field-grid">
+                <div class="metafoundry-field-grid">
 
                     <p>
                         <label>Field Label</label>
 
                         <input type="text"
-                            class="widefat mf-field-label"
+                            class="widefat metafoundry-field-label"
                             name="<?php echo esc_attr( $prefix . '[label]' ); ?>"
                             value="<?php echo esc_attr( $field['label'] ); ?>"
                             placeholder="e.g. Hero Heading"
@@ -1202,7 +1318,7 @@ class MetaFoundry_Admin {
                         <label>Field Name</label>
 
                         <input type="text"
-                            class="widefat mf-field-name"
+                            class="widefat metafoundry-field-name"
                             name="<?php echo esc_attr( $prefix . '[name]' ); ?>"
                             value="<?php echo esc_attr( $field['name'] ); ?>"
                             placeholder="hero_heading"
@@ -1212,7 +1328,7 @@ class MetaFoundry_Admin {
                     <p>
                         <label>Field Type</label>
 
-                        <select class="widefat mf-field-type"
+                        <select class="widefat metafoundry-field-type"
                                 name="<?php echo esc_attr( $prefix . '[type]' ); ?>">
 
                             <?php foreach ( $this->field_types as $type => $label ) : ?>
@@ -1227,7 +1343,7 @@ class MetaFoundry_Admin {
                         </select>
                     </p>
 
-                    <p class="mf-required-control">
+                    <p class="metafoundry-required-control">
                         <label>
                             <input type="checkbox"
                                 name="<?php echo esc_attr( $prefix . '[required]' ); ?>"
@@ -1237,7 +1353,7 @@ class MetaFoundry_Admin {
                         </label>
                     </p>
 
-                    <p class="mf-full-width">
+                    <p class="metafoundry-full-width">
 
                         <label>Instructions</label>
 
@@ -1248,7 +1364,7 @@ class MetaFoundry_Admin {
 
                     </p>
 
-                    <p class="mf-full-width mf-choices-wrap"
+                    <p class="metafoundry-full-width metafoundry-choices-wrap"
                     <?php echo in_array( $field['type'], array( 'select', 'checkbox', 'radio' ), true ) ? '' : 'hidden'; ?>>
 
                         <label>Choices (one per line)</label>
@@ -1263,13 +1379,13 @@ class MetaFoundry_Admin {
                         </span>
 
                     </p>
-                    <p class="mf-full-width mf-image-settings"
+                    <p class="metafoundry-full-width metafoundry-image-settings"
                         <?php echo 'image' === $field['type'] ? '' : 'hidden'; ?>>
 
                         <label>Return Format</label>
 
                         <select
-                            class="widefat mf-image-return-format"
+                            class="widefat metafoundry-image-return-format"
                             name="<?php echo esc_attr( $prefix . '[return_format]' ); ?>">
 
                             <option value="id"
@@ -1295,13 +1411,13 @@ class MetaFoundry_Admin {
 
                     </p>
 
-                    <p class="mf-full-width mf-gallery-settings"
+                    <p class="metafoundry-full-width metafoundry-gallery-settings"
                         <?php echo 'gallery' === $field['type'] ? '' : 'hidden'; ?>>
 
                         <label>Return Format</label>
 
                         <select
-                            class="widefat mf-gallery-return-format"
+                            class="widefat metafoundry-gallery-return-format"
                             name="<?php echo esc_attr( $prefix . '[return_format]' ); ?>">
 
                             <option value="id"
@@ -1350,16 +1466,16 @@ class MetaFoundry_Admin {
 
                 </div>
 
-                <div class="mf-validation-settings">
+                <div class="metafoundry-validation-settings">
 
                     <hr>
 
                     <h4><?php esc_html_e( 'Field Validation', 'metafoundry' ); ?></h4>
 
-                    <div class="mf-validation-length-settings"
+                    <div class="metafoundry-validation-length-settings"
                         <?php echo in_array( $field['type'], array( 'text', 'textarea' ), true ) ? '' : 'hidden'; ?>>
 
-                        <div class="mf-field-grid">
+                        <div class="metafoundry-field-grid">
 
                             <p>
                                 <label><?php esc_html_e( 'Minimum Length', 'metafoundry' ); ?></label>
@@ -1389,10 +1505,10 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <div class="mf-validation-number-settings"
+                    <div class="metafoundry-validation-number-settings"
                         <?php echo 'number' === $field['type'] ? '' : 'hidden'; ?>>
 
-                        <div class="mf-field-grid">
+                        <div class="metafoundry-field-grid">
 
                             <p>
                                 <label><?php esc_html_e( 'Minimum Value', 'metafoundry' ); ?></label>
@@ -1422,7 +1538,7 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <div class="mf-validation-email-settings"
+                    <div class="metafoundry-validation-email-settings"
                         <?php echo 'email' === $field['type'] ? '' : 'hidden'; ?>>
 
                         <label>
@@ -1437,7 +1553,7 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <div class="mf-validation-url-settings"
+                    <div class="metafoundry-validation-url-settings"
                         <?php echo 'url' === $field['type'] ? '' : 'hidden'; ?>>
 
                         <label>
@@ -1452,7 +1568,7 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <p class="mf-full-width">
+                    <p class="metafoundry-full-width">
 
                         <label><?php esc_html_e( 'Custom Error Message', 'metafoundry' ); ?></label>
 
@@ -1467,7 +1583,7 @@ class MetaFoundry_Admin {
 
                 </div>
 
-                <div class="mf-conditional-logic">
+                <div class="metafoundry-conditional-logic">
 
                 <hr>
 
@@ -1476,7 +1592,7 @@ class MetaFoundry_Admin {
                 <label>
                     <input
                         type="checkbox"
-                        class="mf-conditional-enabled"
+                        class="metafoundry-conditional-enabled"
                         name="<?php echo esc_attr( $prefix . '[conditional_logic][enabled]' ); ?>"
                         value="1"
                         <?php checked( ! empty( $conditional_logic['enabled'] ) ); ?>
@@ -1484,14 +1600,14 @@ class MetaFoundry_Admin {
                     Enable Conditional Logic
                 </label>
 
-                <div class="mf-conditional-settings"
+                <div class="metafoundry-conditional-settings"
                     <?php echo ! empty( $conditional_logic['enabled'] ) ? '' : 'hidden'; ?>>
 
                     <p>
                         <label>Show this field when</label>
 
                         <select
-                            class="widefat mf-conditional-logic-type"
+                            class="widefat metafoundry-conditional-logic-type"
                             name="<?php echo esc_attr( $prefix . '[conditional_logic][logic]' ); ?>">
 
                             <option value="all" <?php selected( $conditional_logic['logic'], 'all' ); ?>>
@@ -1505,7 +1621,7 @@ class MetaFoundry_Admin {
                         </select>
                     </p>
 
-                    <div class="mf-conditional-rules">
+                    <div class="metafoundry-conditional-rules">
 
                         <?php foreach ( $conditional_rules as $rule_index => $rule ) : ?>
 
@@ -1520,7 +1636,7 @@ class MetaFoundry_Admin {
                             );
                             ?>
 
-                            <div class="mf-conditional-rule">
+                            <div class="metafoundry-conditional-rule">
 
                                 <p>
                                     <label>Field Name</label>
@@ -1536,7 +1652,7 @@ class MetaFoundry_Admin {
                                     <label>Operator</label>
 
                                     <select
-                                        class="widefat mf-conditional-operator"
+                                        class="widefat metafoundry-conditional-operator"
                                         name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][' . $rule_index . '][operator]' ); ?>">
 
                                         <option value="has_value" <?php selected( $rule['operator'], 'has_value' ); ?>>Has any value</option>
@@ -1552,21 +1668,21 @@ class MetaFoundry_Admin {
                                     </select>
                                 </p>
 
-                                <p class="mf-conditional-value-wrap"
+                                <p class="metafoundry-conditional-value-wrap"
                                     <?php echo in_array( $rule['operator'], array( 'has_value', 'has_no_value' ), true ) ? 'hidden' : ''; ?>>
 
                                     <label>Comparison Value</label>
 
                                     <input
                                         type="text"
-                                        class="widefat mf-conditional-value"
+                                        class="widefat metafoundry-conditional-value"
                                         name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][' . $rule_index . '][value]' ); ?>"
                                         value="<?php echo esc_attr( $rule['value'] ); ?>"
                                         placeholder="Enter comparison value">
 
                                 </p>
 
-                                <button type="button" class="button-link-delete mf-remove-condition">
+                                <button type="button" class="button-link-delete metafoundry-remove-condition">
                                     Remove Condition
                                 </button>
 
@@ -1578,8 +1694,8 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <template class="mf-conditional-rule-template">
-                        <div class="mf-conditional-rule">
+                    <template class="metafoundry-conditional-rule-template">
+                        <div class="metafoundry-conditional-rule">
 
                             <p>
                                 <label>Field Name</label>
@@ -1590,7 +1706,7 @@ class MetaFoundry_Admin {
 
                             <p>
                                 <label>Operator</label>
-                                <select class="widefat mf-conditional-operator"
+                                <select class="widefat metafoundry-conditional-operator"
                                     name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][__RULE_INDEX__][operator]' ); ?>">
 
                                     <option value="has_value">Has any value</option>
@@ -1606,14 +1722,14 @@ class MetaFoundry_Admin {
                                 </select>
                             </p>
 
-                            <p class="mf-conditional-value-wrap" hidden>
+                            <p class="metafoundry-conditional-value-wrap" hidden>
                                 <label>Comparison Value</label>
-                                <input type="text" class="widefat mf-conditional-value"
+                                <input type="text" class="widefat metafoundry-conditional-value"
                                     name="<?php echo esc_attr( $prefix . '[conditional_logic][rules][__RULE_INDEX__][value]' ); ?>"
                                     placeholder="Enter comparison value">
                             </p>
 
-                            <button type="button" class="button-link-delete mf-remove-condition">
+                            <button type="button" class="button-link-delete metafoundry-remove-condition">
                                 Remove Condition
                             </button>
 
@@ -1622,7 +1738,7 @@ class MetaFoundry_Admin {
                         </div>
                     </template>
 
-                    <button type="button" class="button mf-add-condition">
+                    <button type="button" class="button metafoundry-add-condition">
                         + Add Condition
                     </button>
 
@@ -1632,14 +1748,14 @@ class MetaFoundry_Admin {
                 
                 <?php if ( $depth < 4 ) : ?>
 
-                    <div class="mf-sub-fields-wrap"
+                    <div class="metafoundry-sub-fields-wrap"
                         <?php echo $has_sub_fields ? '' : 'hidden'; ?>>
 
                         <hr>
 
-                        <div class="mf-sub-fields-heading">
+                        <div class="metafoundry-sub-fields-heading">
 
-                            <strong class="mf-sub-fields-title">
+                            <strong class="metafoundry-sub-fields-title">
                                 <?php
                                 echo 'group' === $field['type']
                                     ? esc_html__( 'Group Sub Fields', 'metafoundry' )
@@ -1648,13 +1764,13 @@ class MetaFoundry_Admin {
                             </strong>
 
                             <button type="button"
-                                    class="button button-secondary mf-add-subfield">
+                                    class="button button-secondary metafoundry-add-subfield">
                                 + Add Sub Field
                             </button>
 
                         </div>
 
-                        <div class="mf-sub-fields-list"
+                        <div class="metafoundry-sub-fields-list"
                             data-depth="<?php echo esc_attr( $depth + 1 ); ?>"
                             data-prefix="<?php echo esc_attr( $prefix . '[sub_fields]' ); ?>">
 
@@ -1673,7 +1789,7 @@ class MetaFoundry_Admin {
 
                         </div>
 
-                        <template class="mf-subfield-template">
+                        <template class="metafoundry-subfield-template">
                             <?php
                             $this->render_field_row(
                                 '__INDEX_' . ( $depth + 1 ) . '__',
@@ -1685,7 +1801,7 @@ class MetaFoundry_Admin {
                             ?>
                         </template>
 
-                        <p class="description mf-empty-subfields"
+                        <p class="description metafoundry-empty-subfields"
                         <?php echo empty( $sub_fields ) ? '' : 'hidden'; ?>>
                             No subfields added yet.
                         </p>
@@ -1702,19 +1818,19 @@ class MetaFoundry_Admin {
 
                 <?php if ( $has_layouts || 0 === $depth ) : ?>
 
-                <div class="mf-flexible-layouts-wrap"
+                <div class="metafoundry-flexible-layouts-wrap"
                     <?php echo $has_layouts ? '' : 'hidden'; ?>>
 
                         <hr>
 
-                        <div class="mf-sub-fields-heading">
+                        <div class="metafoundry-sub-fields-heading">
                             <strong>Flexible Content Layouts</strong>
-                            <button type="button" class="button button-secondary mf-add-layout">
+                            <button type="button" class="button button-secondary metafoundry-add-layout">
                                 + Add Layout
                             </button>
                         </div>
 
-                        <div class="mf-flexible-layouts-list"
+                        <div class="metafoundry-flexible-layouts-list"
                             data-prefix="<?php echo esc_attr( $prefix . '[layouts]' ); ?>">
 
                             <?php foreach ( $layouts as $layout_index => $layout ) : ?>
@@ -1723,11 +1839,11 @@ class MetaFoundry_Admin {
 
                         </div>
 
-                        <template class="mf-flexible-layout-template">
+                        <template class="metafoundry-flexible-layout-template">
                             <?php $this->render_flexible_layout( '__LAYOUT_INDEX__', array(), true, $prefix . '[layouts]' ); ?>
                         </template>
 
-                        <p class="description mf-empty-layouts"
+                        <p class="description metafoundry-empty-layouts"
                             <?php echo empty( $layouts ) ? '' : 'hidden'; ?>>
                             No layouts added yet.
                         </p>
@@ -1767,38 +1883,38 @@ class MetaFoundry_Admin {
         $sub_fields    = is_array( $layout['sub_fields'] ) ? $layout['sub_fields'] : array();
         ?>
 
-        <div class="mf-flexible-layout" data-layout-index="<?php echo esc_attr( $index ); ?>">
-            <div class="mf-flexible-layout-header">
-                <strong class="mf-flexible-layout-title">
+        <div class="metafoundry-flexible-layout" data-layout-index="<?php echo esc_attr( $index ); ?>">
+            <div class="metafoundry-flexible-layout-header">
+                <strong class="metafoundry-flexible-layout-title">
                     <?php echo esc_html( $layout['label'] ?: 'New Layout' ); ?>
                 </strong>
-                <button type="button" class="button-link-delete mf-remove-layout">Remove Layout</button>
+                <button type="button" class="button-link-delete metafoundry-remove-layout">Remove Layout</button>
             </div>
 
-            <div class="mf-field-grid">
+            <div class="metafoundry-field-grid">
                 <p>
                     <label>Layout Label</label>
-                    <input type="text" class="widefat mf-layout-label"
+                    <input type="text" class="widefat metafoundry-layout-label"
                         name="<?php echo esc_attr( $layout_prefix . '[label]' ); ?>"
                         value="<?php echo esc_attr( $layout['label'] ); ?>"
                         placeholder="e.g. Hero Section">
                 </p>
                 <p>
                     <label>Layout Name</label>
-                    <input type="text" class="widefat mf-layout-name"
+                    <input type="text" class="widefat metafoundry-layout-name"
                         name="<?php echo esc_attr( $layout_prefix . '[name]' ); ?>"
                         value="<?php echo esc_attr( $layout['name'] ); ?>"
                         placeholder="hero_section">
                 </p>
             </div>
 
-            <div class="mf-sub-fields-wrap">
-                <div class="mf-sub-fields-heading">
+            <div class="metafoundry-sub-fields-wrap">
+                <div class="metafoundry-sub-fields-heading">
                     <strong>Layout Fields</strong>
-                    <button type="button" class="button button-secondary mf-add-subfield">+ Add Field</button>
+                    <button type="button" class="button button-secondary metafoundry-add-subfield">+ Add Field</button>
                 </div>
 
-                <div class="mf-sub-fields-list"
+                <div class="metafoundry-sub-fields-list"
                     data-depth="1"
                     data-prefix="<?php echo esc_attr( $layout_prefix . '[sub_fields]' ); ?>">
                     <?php foreach ( $sub_fields as $sub_index => $sub_field ) : ?>
@@ -1806,11 +1922,11 @@ class MetaFoundry_Admin {
                     <?php endforeach; ?>
                 </div>
 
-                <template class="mf-subfield-template">
+                <template class="metafoundry-subfield-template">
                     <?php $this->render_field_row( '__INDEX_1__', array(), true, $layout_prefix . '[sub_fields]', 1 ); ?>
                 </template>
 
-                <p class="description mf-empty-subfields" <?php echo empty( $sub_fields ) ? '' : 'hidden'; ?>>
+                <p class="description metafoundry-empty-subfields" <?php echo empty( $sub_fields ) ? '' : 'hidden'; ?>>
                     No layout fields added yet.
                 </p>
             </div>
@@ -1827,6 +1943,10 @@ class MetaFoundry_Admin {
      */
     private function has_valid_location_rule_structure( $location_rules ) {
 
+        if ( ! is_array( $location_rules ) ) {
+            return false;
+        }
+
         if ( empty( $location_rules ) ) {
             return true;
         }
@@ -1839,46 +1959,99 @@ class MetaFoundry_Admin {
             return false;
         }
 
+        $allowed_params    = array(
+            'post_type',
+            'post_id',
+            'page_template',
+            'taxonomy_term',
+        );
+        $allowed_operators = array( '==', '!=' );
+
         foreach ( $location_rules['groups'] as $rule_group ) {
 
-            if ( ! is_array( $rule_group ) ) {
-                return false;
-            }
-
             if (
-                isset( $rule_group['relation'] ) &&
-                ! is_scalar( $rule_group['relation'] )
+                ! is_array( $rule_group ) ||
+                ! isset( $rule_group['relation'] ) ||
+                ! in_array( $rule_group['relation'], array( 'AND', 'OR' ), true ) ||
+                ! isset( $rule_group['rules'] ) ||
+                ! is_array( $rule_group['rules'] ) ||
+                empty( $rule_group['rules'] )
             ) {
                 return false;
             }
 
-            if (
-                isset( $rule_group['rules'] ) &&
-                ! is_array( $rule_group['rules'] )
-            ) {
-                return false;
-            }
+            foreach ( $rule_group['rules'] as $rule ) {
 
-            foreach ( $rule_group['rules'] ?? array() as $rule ) {
-
-                if ( ! is_array( $rule ) ) {
+                if (
+                    ! is_array( $rule ) ||
+                    ! isset( $rule['param'], $rule['operator'], $rule['value'] ) ||
+                    ! is_string( $rule['param'] ) ||
+                    ! is_string( $rule['operator'] ) ||
+                    ! is_scalar( $rule['value'] ) ||
+                    ! in_array( $rule['param'], $allowed_params, true ) ||
+                    ! in_array( $rule['operator'], $allowed_operators, true ) ||
+                    '' === (string) $rule['value']
+                ) {
                     return false;
                 }
 
-                foreach ( array( 'param', 'operator', 'value', 'taxonomy' ) as $key ) {
+                $value = (string) $rule['value'];
 
-                    if (
-                        isset( $rule[ $key ] ) &&
-                        ! is_scalar( $rule[ $key ] )
-                    ) {
-                        return false;
-                    }
+                switch ( $rule['param'] ) {
+
+                    case 'post_type':
+                        if ( ! post_type_exists( $value ) ) {
+                            return false;
+                        }
+                        break;
+
+                    case 'post_id':
+                        if (
+                            ! ctype_digit( $value ) ||
+                            ! get_post( absint( $value ) )
+                        ) {
+                            return false;
+                        }
+                        break;
+
+                    case 'page_template':
+                        if (
+                            'default' !== $value &&
+                            ! array_key_exists(
+                                $value,
+                                wp_get_theme()->get_page_templates()
+                            )
+                        ) {
+                            return false;
+                        }
+                        break;
+
+                    case 'taxonomy_term':
+                        if (
+                            ! isset( $rule['taxonomy'] ) ||
+                            ! is_string( $rule['taxonomy'] )
+                        ) {
+                            return false;
+                        }
+
+                        $taxonomy = sanitize_key( $rule['taxonomy'] );
+                        $term_id  = absint( $value );
+
+                        if (
+                            ! taxonomy_exists( $taxonomy ) ||
+                            ! $term_id ||
+                            ! term_exists( $term_id, $taxonomy )
+                        ) {
+                            return false;
+                        }
+                        break;
                 }
             }
         }
 
         return true;
     }
+
 
     /**
      * Sanitize field definitions recursively.
@@ -1949,7 +2122,7 @@ class MetaFoundry_Admin {
             $clean_field = array(
                 'id' => ! empty( $raw_field['id'] )
                     ? sanitize_key( $raw_field['id'] )
-                    : 'mf_' . strtolower(
+                    : 'metafoundry_' . strtolower(
                         wp_generate_password( 8, false, false )
                     ),
 
@@ -2174,6 +2347,187 @@ class MetaFoundry_Admin {
         return $clean_layouts;
     }
 
+    /**
+     * Validate imported field definitions recursively.
+     *
+     * @param mixed $raw_fields Original imported field definitions.
+     * @param array $clean_fields Sanitized field definitions.
+     * @return bool
+     */
+    private function has_valid_import_field_definitions( $raw_fields, $clean_fields ) {
+
+        if ( ! is_array( $raw_fields ) || ! is_array( $clean_fields ) ) {
+            return false;
+        }
+
+        if ( count( $raw_fields ) !== count( $clean_fields ) ) {
+            return false;
+        }
+
+        $allowed_operators = array(
+            'has_value',
+            'has_no_value',
+            'matches_pattern',
+            'contains',
+            'not_contains',
+            'equals',
+            'not_equals',
+            'greater_than',
+            'less_than',
+        );
+
+        $raw_fields  = array_values( $raw_fields );
+        $clean_fields = array_values( $clean_fields );
+
+        foreach ( $raw_fields as $index => $raw_field ) {
+
+            $field = $clean_fields[ $index ];
+
+            if (
+                ! is_array( $raw_field ) ||
+                ! is_array( $field ) ||
+                ! isset( $raw_field['label'], $raw_field['name'], $raw_field['type'] ) ||
+                ! is_scalar( $raw_field['label'] ) ||
+                ! is_scalar( $raw_field['name'] ) ||
+                ! is_string( $raw_field['type'] ) ||
+                ! array_key_exists( $raw_field['type'], $this->field_types ) ||
+                empty( $field['label'] ) ||
+                empty( $field['name'] ) ||
+                ! isset( $field['type'] ) ||
+                ! array_key_exists( $field['type'], $this->field_types )
+            ) {
+                return false;
+            }
+
+            // Validate Group and Repeater subfields.
+            if ( in_array( $raw_field['type'], array( 'group', 'repeater' ), true ) ) {
+
+                $raw_sub_fields = isset( $raw_field['sub_fields'] )
+                    ? $raw_field['sub_fields']
+                    : array();
+
+                $clean_sub_fields = isset( $field['sub_fields'] )
+                    ? $field['sub_fields']
+                    : array();
+
+                if ( ! $this->has_valid_import_field_definitions( $raw_sub_fields, $clean_sub_fields ) ) {
+                    return false;
+                }
+            }
+
+            // Validate Flexible Content layouts.
+            if ( 'flexible_content' === $raw_field['type'] ) {
+
+                $raw_layouts = isset( $raw_field['layouts'] )
+                    ? $raw_field['layouts']
+                    : array();
+
+                $clean_layouts = isset( $field['layouts'] )
+                    ? $field['layouts']
+                    : array();
+
+                if (
+                    ! is_array( $raw_layouts ) ||
+                    ! is_array( $clean_layouts ) ||
+                    count( $raw_layouts ) !== count( $clean_layouts )
+                ) {
+                    return false;
+                }
+
+                $raw_layouts  = array_values( $raw_layouts );
+                $clean_layouts = array_values( $clean_layouts );
+
+                foreach ( $raw_layouts as $layout_index => $raw_layout ) {
+
+                    $clean_layout = $clean_layouts[ $layout_index ];
+
+                    if (
+                        ! is_array( $raw_layout ) ||
+                        ! is_array( $clean_layout ) ||
+                        ! isset( $raw_layout['label'], $raw_layout['name'] ) ||
+                        ! is_scalar( $raw_layout['label'] ) ||
+                        ! is_scalar( $raw_layout['name'] ) ||
+                        empty( $clean_layout['label'] ) ||
+                        empty( $clean_layout['name'] )
+                    ) {
+                        return false;
+                    }
+
+                    $raw_layout_fields = isset( $raw_layout['sub_fields'] )
+                        ? $raw_layout['sub_fields']
+                        : array();
+
+                    $clean_layout_fields = isset( $clean_layout['sub_fields'] )
+                        ? $clean_layout['sub_fields']
+                        : array();
+
+                    if ( ! $this->has_valid_import_field_definitions( $raw_layout_fields, $clean_layout_fields ) ) {
+                        return false;
+                    }
+                }
+            }
+
+            // Validate enabled conditional logic.
+            $logic = isset( $raw_field['conditional_logic'] ) &&
+                is_array( $raw_field['conditional_logic'] )
+                    ? $raw_field['conditional_logic']
+                    : array();
+
+            if ( ! empty( $logic['enabled'] ) ) {
+
+                if (
+                    ! is_array( $logic ) ||
+                    ! isset( $logic['logic'], $logic['rules'] ) ||
+                    ! in_array( $logic['logic'], array( 'all', 'any' ), true ) ||
+                    ! is_array( $logic['rules'] ) ||
+                    empty( $logic['rules'] ) ||
+                    count( $logic['rules'] ) !== count( $field['conditional_logic']['rules'] )
+                ) {
+                    return false;
+                }
+
+                foreach ( $logic['rules'] as $rule ) {
+
+                    if (
+                        ! is_array( $rule ) ||
+                        ! isset( $rule['field'], $rule['operator'] ) ||
+                        ! is_scalar( $rule['field'] ) ||
+                        ! is_scalar( $rule['operator'] ) ||
+                        '' === sanitize_key( $rule['field'] ) ||
+                        ! in_array( sanitize_key( $rule['operator'] ), $allowed_operators, true )
+                    ) {
+                        return false;
+                    }
+                    $value_required_operators = array(
+                        'matches_pattern',
+                        'contains',
+                        'not_contains',
+                        'equals',
+                        'not_equals',
+                        'greater_than',
+                        'less_than',
+                    );
+
+                    $operator = sanitize_key( $rule['operator'] );
+
+                    if (
+                        in_array( $operator, $value_required_operators, true ) &&
+                        (
+                            ! isset( $rule['value'] ) ||
+                            ! is_scalar( $rule['value'] ) ||
+                            '' === trim( (string) $rule['value'] )
+                        )
+                    ) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+
 
     /**
      * Save field group.
@@ -2183,7 +2537,7 @@ class MetaFoundry_Admin {
 
         $this->check_permissions();
 
-        check_admin_referer( 'mf_save_field_group' );
+        check_admin_referer( 'metafoundry_save_field_group' );
 
         $group_id = isset( $_POST['group_id'] )
             ? absint( $_POST['group_id'] )
@@ -2198,13 +2552,13 @@ class MetaFoundry_Admin {
         }
 
         // Ensure the field group post type is registered.
-        if ( ! post_type_exists( 'mf_field_group' ) ) {
+        if ( ! post_type_exists( 'metafoundry_group' ) ) {
             wp_die( 'MetaFoundry field group storage is not registered.' );
         }
 
         // Prepare the post data.
         $post_data = array(
-            'post_type'   => 'mf_field_group',
+            'post_type'   => 'metafoundry_group',
             'post_status' => 'publish',
             'post_title'  => $title,
         );
@@ -2216,7 +2570,7 @@ class MetaFoundry_Admin {
 
             if (
                 ! $existing ||
-                'mf_field_group' !== $existing->post_type
+                'metafoundry_group' !== $existing->post_type
             ) {
                 wp_die( 'The field group you are trying to update does not exist.' );
             }
@@ -2235,7 +2589,7 @@ class MetaFoundry_Admin {
 
         if (
             ! $saved_group ||
-            'mf_field_group' !== $saved_group->post_type
+            'metafoundry_group' !== $saved_group->post_type
         ) {
             wp_die(
                 'Field group could not be retrieved after saving. Group ID: ' .
@@ -2255,18 +2609,18 @@ class MetaFoundry_Admin {
         // Save the configured fields for this field group.
         update_post_meta(
             $saved_id,
-            '_mf_fields',
+            '_metafoundry_fields',
             $clean_fields
         );
 
         /**
          * Save advanced location rules.
          */
-        $raw_location_rules = isset( $_POST['mf_location_rules'] )
+        $raw_location_rules = isset( $_POST['metafoundry_location_rules'] )
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Values are allow-listed and sanitized recursively below.
-            && is_array( $_POST['mf_location_rules'] )
+            && is_array( $_POST['metafoundry_location_rules'] )
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Values are allow-listed and sanitized recursively below.
-            ? wp_unslash( $_POST['mf_location_rules'] )
+            ? wp_unslash( $_POST['metafoundry_location_rules'] )
             : array();
 
         $clean_location_rules = array(
@@ -2399,7 +2753,7 @@ class MetaFoundry_Admin {
         // Save the new location rules.
         update_post_meta(
             $saved_id,
-            '_mf_location_rules',
+            '_metafoundry_location_rules',
             $clean_location_rules
         );
 
@@ -2409,7 +2763,7 @@ class MetaFoundry_Admin {
             array(
                 'page'     => 'metafoundry-field-group',
                 'group_id' => $saved_id,
-                'mf_notice' => 'saved',
+                'metafoundry_notice' => 'saved',
             ),
             admin_url( 'admin.php' )
         );
@@ -2427,7 +2781,7 @@ class MetaFoundry_Admin {
             wp_die( 'You do not have permission to export field groups.' );
         }
 
-        check_admin_referer( 'mf_export_field_groups' );
+        check_admin_referer( 'metafoundry_export_field_groups' );
 
         // Get selected group IDs.
         $group_ids = isset( $_POST['group_ids'] )
@@ -2447,7 +2801,7 @@ class MetaFoundry_Admin {
         // Fetch only selected field groups.
         $groups = get_posts(
             array(
-                'post_type'      => 'mf_field_group',
+                'post_type'      => 'metafoundry_group',
                 'post_status'    => array( 'publish', 'draft' ),
                 'post__in'       => $group_ids,
                 'posts_per_page' => -1,
@@ -2471,13 +2825,13 @@ class MetaFoundry_Admin {
 
             $fields = get_post_meta(
                 $group->ID,
-                '_mf_fields',
+                '_metafoundry_fields',
                 true
             );
 
             $location_rules = get_post_meta(
                 $group->ID,
-                '_mf_location_rules',
+                '_metafoundry_location_rules',
                 true
             );
 
@@ -2517,11 +2871,11 @@ class MetaFoundry_Admin {
             ? absint( $_POST['group_id'] )
             : 0;
 
-        check_admin_referer( 'mf_delete_field_group_' . $group_id );
+        check_admin_referer( 'metafoundry_delete_field_group_' . $group_id );
 
         $group = get_post( $group_id );
 
-        if ( $group && 'mf_field_group' === $group->post_type ) {
+        if ( $group && 'metafoundry_group' === $group->post_type ) {
             wp_delete_post( $group_id, true );
         }
 
@@ -2529,7 +2883,7 @@ class MetaFoundry_Admin {
             add_query_arg(
                 array(
                     'page'      => 'metafoundry-field-groups',
-                    'mf_notice' => 'deleted',
+                    'metafoundry_notice' => 'deleted',
                 ),
                 admin_url( 'admin.php' )
             )
@@ -2543,8 +2897,8 @@ class MetaFoundry_Admin {
      */
     private function render_notice() {
 
-        $notice = isset( $_GET['mf_notice'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice selector; no state is changed.
-            ? sanitize_key( wp_unslash( $_GET['mf_notice'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice selector; no state is changed.
+        $notice = isset( $_GET['metafoundry_notice'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice selector; no state is changed.
+            ? sanitize_key( wp_unslash( $_GET['metafoundry_notice'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only notice selector; no state is changed.
             : '';
 
         $messages = array(
@@ -2580,7 +2934,7 @@ class MetaFoundry_Admin {
 
     $configuration = get_post_meta(
         $group_id,
-        '_mf_location_rules',
+        '_metafoundry_location_rules',
         true
     );
 
@@ -2595,7 +2949,7 @@ class MetaFoundry_Admin {
         ! is_array( $configuration ) ||
         empty( $configuration['groups'] )
     ) {
-        $legacy = get_post_meta( $group_id, '_mf_location', true );
+        $legacy = get_post_meta( $group_id, '_metafoundry_location', true );
 
         $configuration = array(
             'groups' => array(
@@ -2626,7 +2980,7 @@ class MetaFoundry_Admin {
     );
 
     ?>
-    <div class="mf-panel mf-location-panel">
+    <div class="metafoundry-panel metafoundry-location-panel">
 
         <h2><?php esc_html_e( 'Location Rules', 'metafoundry' ); ?></h2>
 
@@ -2635,13 +2989,13 @@ class MetaFoundry_Admin {
             Rules inside a group use AND or OR. Separate groups use OR.
         </p>
 
-        <div id="mf-location-groups">
+        <div id="metafoundry-location-groups">
 
             <?php foreach ( $configuration['groups'] as $group_index => $rule_group ) : ?>
 
-                <div class="mf-location-group">
+                <div class="metafoundry-location-group">
 
-                    <div class="mf-location-group-header">
+                    <div class="metafoundry-location-group-header">
 
                         <strong>
                             <?php
@@ -2659,8 +3013,8 @@ class MetaFoundry_Admin {
                             <?php esc_html_e( 'Match', 'metafoundry' ); ?>
 
                             <select
-                                name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][relation]"
-                                class="mf-location-relation"
+                                name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][relation]"
+                                class="metafoundry-location-relation"
                             >
                                 <option value="AND" <?php selected( $rule_group['relation'] ?? 'AND', 'AND' ); ?>>
                                     AND
@@ -2672,13 +3026,13 @@ class MetaFoundry_Admin {
                             </select>
                         </label>
 
-                        <button type="button" class="button-link-delete mf-remove-rule-group">
+                        <button type="button" class="button-link-delete metafoundry-remove-rule-group">
                             <?php esc_html_e( 'Remove Group', 'metafoundry' ); ?>
                         </button>
 
                     </div>
 
-                    <div class="mf-location-rules">
+                    <div class="metafoundry-location-rules">
 
                         <?php foreach ( ( $rule_group['rules'] ?? array() ) as $rule_index => $rule ) : ?>
 
@@ -2688,11 +3042,11 @@ class MetaFoundry_Admin {
                             $value = $rule['value'] ?? '';
                             ?>
 
-                            <div class="mf-location-rule">
+                            <div class="metafoundry-location-rule">
 
                                 <select
-                                    class="mf-location-param"
-                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][param]"
+                                    class="metafoundry-location-param"
+                                    name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][param]"
                                 >
                                     <option value="post_type" <?php selected( $param, 'post_type' ); ?>>
                                         Post Type
@@ -2712,7 +3066,7 @@ class MetaFoundry_Admin {
                                 </select>
 
                                 <select
-                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][operator]"
+                                    name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][operator]"
                                 >
                                     <option value="==" <?php selected( $operator, '==' ); ?>>
                                         is equal to
@@ -2724,8 +3078,8 @@ class MetaFoundry_Admin {
                                 </select>
 
                                 <select
-                                    class="mf-location-value mf-location-post-type"
-                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                    class="metafoundry-location-value metafoundry-location-post-type"
+                                    name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
                                     <?php echo 'post_type' !== $param ? 'hidden' : ''; ?>
                                 >
                                     <?php foreach ( $post_types as $post_type_object ) : ?>
@@ -2741,16 +3095,16 @@ class MetaFoundry_Admin {
                                 <input
                                     type="number"
                                     min="1"
-                                    class="mf-location-value mf-location-post-id"
-                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                    class="metafoundry-location-value metafoundry-location-post-id"
+                                    name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
                                     value="<?php echo 'post_id' === $param ? esc_attr( $value ) : ''; ?>"
                                     placeholder="Enter content ID"
                                     <?php echo 'post_id' !== $param ? 'hidden' : ''; ?>
                                 >
 
                                 <select
-                                    class="mf-location-value mf-location-template"
-                                    name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                    class="metafoundry-location-value metafoundry-location-template"
+                                    name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
                                     <?php echo 'page_template' !== $param ? 'hidden' : ''; ?>
                                 >
                                     <option value="default" <?php selected( $value, 'default' ); ?>>
@@ -2768,13 +3122,13 @@ class MetaFoundry_Admin {
                                 </select>
 
                                 <div
-                                    class="mf-location-taxonomy-fields"
+                                    class="metafoundry-location-taxonomy-fields"
                                     <?php echo 'taxonomy_term' !== $param ? 'hidden' : ''; ?>
                                 >
 
                                     <select
-                                        name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][taxonomy]"
-                                        class="mf-location-taxonomy"
+                                        name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][taxonomy]"
+                                        class="metafoundry-location-taxonomy"
                                     >
                                         <?php foreach ( $taxonomies as $taxonomy ) : ?>
                                             <option
@@ -2789,14 +3143,14 @@ class MetaFoundry_Admin {
                                     <input
                                         type="number"
                                         min="1"
-                                        name="mf_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
+                                        name="metafoundry_location_rules[groups][<?php echo esc_attr( $group_index ); ?>][rules][<?php echo esc_attr( $rule_index ); ?>][value]"
                                         value="<?php echo 'taxonomy_term' === $param ? esc_attr( $value ) : ''; ?>"
                                         placeholder="Term ID"
                                     >
 
                                 </div>
 
-                                <button type="button" class="button-link-delete mf-remove-location-rule">
+                                <button type="button" class="button-link-delete metafoundry-remove-location-rule">
                                     Remove
                                 </button>
 
@@ -2806,7 +3160,7 @@ class MetaFoundry_Admin {
 
                     </div>
 
-                    <button type="button" class="button mf-add-location-rule">
+                    <button type="button" class="button metafoundry-add-location-rule">
                         + Add Rule
                     </button>
 
@@ -2816,7 +3170,7 @@ class MetaFoundry_Admin {
 
         </div>
 
-        <button type="button" class="button button-secondary" id="mf-add-location-group">
+        <button type="button" class="button button-secondary" id="metafoundry-add-location-group">
             + Add Rule Group
         </button>
 

@@ -44,7 +44,7 @@ class MetaFoundry_Field_Sanitizer {
                 $sub_name = sanitize_key( $sub_field['name'] );
 
                 // Ignore the Group submission marker.
-                if ( '__mf_group_present' === $sub_name ) {
+                if ( '__metafoundry_group_present' === $sub_name ) {
                     continue;
                 }
 

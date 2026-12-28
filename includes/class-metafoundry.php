@@ -33,22 +33,22 @@ final class MetaFoundry {
         );
 
         // Load core components.
-        require_once METAF_PATH . 'includes/class-metafoundry-location-rules.php';
-        require_once METAF_PATH . 'includes/class-metafoundry-api.php';
+        require_once METAFOUNDRY_PATH . 'includes/class-metafoundry-location-rules.php';
+        require_once METAFOUNDRY_PATH . 'includes/class-metafoundry-api.php';
 
         // Load field rendering components.
-        require_once METAF_PATH . 'includes/fields/class-metafoundry-repeater.php';
-        require_once METAF_PATH . 'includes/fields/class-metafoundry-flexible-content.php';
-        require_once METAF_PATH . 'includes/fields/class-metafoundry-field-renderer.php';
-        require_once METAF_PATH . 'includes/fields/class-metafoundry-field-sanitizer.php';
+        require_once METAFOUNDRY_PATH . 'includes/fields/class-metafoundry-repeater.php';
+        require_once METAFOUNDRY_PATH . 'includes/fields/class-metafoundry-flexible-content.php';
+        require_once METAFOUNDRY_PATH . 'includes/fields/class-metafoundry-field-renderer.php';
+        require_once METAFOUNDRY_PATH . 'includes/fields/class-metafoundry-field-sanitizer.php';
 
         // Load editor integration.
-        require_once METAF_PATH . 'includes/class-metafoundry-fields.php';
+        require_once METAFOUNDRY_PATH . 'includes/class-metafoundry-fields.php';
 
         new MetaFoundry_Fields();
 
         if ( is_admin() ) {
-            require_once METAF_PATH . 'includes/class-metafoundry-admin.php';
+            require_once METAFOUNDRY_PATH . 'includes/class-metafoundry-admin.php';
 
             new MetaFoundry_Admin();
         }
@@ -59,12 +59,12 @@ final class MetaFoundry {
      */
     public function register_field_group_post_type() {
 
-        if ( post_type_exists( 'mf_field_group' ) ) {
+        if ( post_type_exists( 'metafoundry_group' ) ) {
             return;
         }
 
         register_post_type(
-            'mf_field_group',
+            'metafoundry_group',
             array(
                 'labels' => array(
                     'name'          => __( 'MetaFoundry Field Groups', 'metafoundry' ),

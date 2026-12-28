@@ -134,13 +134,13 @@ class MetaFoundry_Field_Renderer {
             }
         }
 
-        echo '<div class="mf-editor-field"'
-        . ' data-mf-field-name="' . esc_attr( $name ) . '"'
-        . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
-        . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
-        . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
-        . ' data-mf-conditional="' . ( $has_conditional_logic ? '1' : '0' ) . '"'
-        . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '"'
+        echo '<div class="metafoundry-editor-field"'
+        . ' data-metafoundry-field-name="' . esc_attr( $name ) . '"'
+        . ' data-metafoundry-input-name="' . esc_attr( $input_name ) . '"'
+        . ' data-metafoundry-required="' . ( $required ? '1' : '0' ) . '"'
+        . ' data-metafoundry-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+        . ' data-metafoundry-conditional="' . ( $has_conditional_logic ? '1' : '0' ) . '"'
+        . ' data-metafoundry-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '"'
         . ' style="margin-bottom:20px;">';
 
         echo '<label for="' . esc_attr( $input_id ) . '" style="display:block;font-weight:600;margin-bottom:7px;">';
@@ -210,7 +210,7 @@ class MetaFoundry_Field_Renderer {
                 if ( false !== strpos( $input_id, '__MF_' ) ) {
 
                     printf(
-                        '<textarea id="%1$s" name="%2$s" class="widefat mf-wysiwyg" rows="6">%3$s</textarea>',
+                        '<textarea id="%1$s" name="%2$s" class="widefat metafoundry-wysiwyg" rows="6">%3$s</textarea>',
                         esc_attr( $input_id ),
                         esc_attr( $input_name ),
                         esc_textarea( is_scalar( $value ) ? (string) $value : '' )
@@ -224,7 +224,7 @@ class MetaFoundry_Field_Renderer {
                         array(
                             'textarea_name' => $input_name,
                             'textarea_rows' => 6,
-                            'textarea_class' => 'mf-wysiwyg',
+                            'textarea_class' => 'metafoundry-wysiwyg',
                             'media_buttons' => true,
                             'teeny'         => false,
                         )
@@ -304,23 +304,23 @@ class MetaFoundry_Field_Renderer {
                     ? wp_get_attachment_image_url( absint( $value ), 'thumbnail' )
                     : '';
 
-                echo '<div class="mf-image-field">';
+                echo '<div class="metafoundry-image-field">';
 
                 printf(
-                    '<input type="hidden" id="%1$s" name="%2$s" value="%3$s" class="mf-image-id">',
+                    '<input type="hidden" id="%1$s" name="%2$s" value="%3$s" class="metafoundry-image-id">',
                     esc_attr( $input_id ),
                     esc_attr( $input_name ),
                     esc_attr( $value )
                 );
 
-                echo '<div class="mf-image-preview">';
+                echo '<div class="metafoundry-image-preview">';
 
                 if ( $image_url ) {
 
                     printf(
-                        '<div class="mf-image-preview-item">
+                        '<div class="metafoundry-image-preview-item">
                             <img src="%1$s" alt="">
-                            <button type="button" class="mf-remove-image" aria-label="%2$s">&times;</button>
+                            <button type="button" class="metafoundry-remove-image" aria-label="%2$s">&times;</button>
                         </div>',
                         esc_url( $image_url ),
                         esc_attr__( 'Remove image', 'metafoundry' )
@@ -329,7 +329,7 @@ class MetaFoundry_Field_Renderer {
 
                 echo '</div>';
 
-                echo '<button type="button" class="button mf-select-image">';
+                echo '<button type="button" class="button metafoundry-select-image">';
                 esc_html_e( 'Select Image', 'metafoundry' );
                 echo '</button>';
 
@@ -350,10 +350,10 @@ class MetaFoundry_Field_Renderer {
                     $preview_size = 'thumbnail';
                 }
 
-                echo '<div class="mf-gallery-field">';
+                echo '<div class="metafoundry-gallery-field">';
 
                 // Hidden inputs store the selected attachment IDs.
-                echo '<div class="mf-gallery-inputs" data-input-name="' . esc_attr( $input_name . '[]' ) . '">';
+                echo '<div class="metafoundry-gallery-inputs" data-input-name="' . esc_attr( $input_name . '[]' ) . '">';
 
                 foreach ( $gallery_ids as $attachment_id ) {
 
@@ -364,7 +364,7 @@ class MetaFoundry_Field_Renderer {
                     }
 
                     printf(
-                        '<input type="hidden" name="%1$s[]" value="%2$s" class="mf-gallery-id">',
+                        '<input type="hidden" name="%1$s[]" value="%2$s" class="metafoundry-gallery-id">',
                         esc_attr( $input_name ),
                         esc_attr( $attachment_id )
                     );
@@ -373,7 +373,7 @@ class MetaFoundry_Field_Renderer {
                 echo '</div>';
 
                 // Gallery image previews.
-                echo '<div class="mf-gallery-preview">';
+                echo '<div class="metafoundry-gallery-preview">';
 
                 foreach ( $gallery_ids as $attachment_id ) {
 
@@ -392,7 +392,7 @@ class MetaFoundry_Field_Renderer {
                         continue;
                     }
 
-                    echo '<div class="mf-gallery-item" data-image-id="' . esc_attr( $attachment_id ) . '">';
+                    echo '<div class="metafoundry-gallery-item" data-image-id="' . esc_attr( $attachment_id ) . '">';
 
                     printf(
                         '<img src="%1$s" alt="%2$s">',
@@ -400,9 +400,9 @@ class MetaFoundry_Field_Renderer {
                         esc_attr( get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) )
                     );
 
-                    echo '<span class="mf-gallery-drag dashicons dashicons-move" title="' . esc_attr__( 'Drag to reorder', 'metafoundry' ) . '"></span>';
+                    echo '<span class="metafoundry-gallery-drag dashicons dashicons-move" title="' . esc_attr__( 'Drag to reorder', 'metafoundry' ) . '"></span>';
 
-                    echo '<button type="button" class="mf-gallery-remove" aria-label="' . esc_attr__( 'Remove image', 'metafoundry' ) . '">&times;</button>';
+                    echo '<button type="button" class="metafoundry-gallery-remove" aria-label="' . esc_attr__( 'Remove image', 'metafoundry' ) . '">&times;</button>';
 
                     echo '</div>';
                 }
@@ -410,7 +410,7 @@ class MetaFoundry_Field_Renderer {
                 echo '</div>';
 
                 // Add images button.
-                echo '<button type="button" class="button mf-select-gallery">';
+                echo '<button type="button" class="button metafoundry-select-gallery">';
                 echo '<span class="dashicons dashicons-images-alt2"></span> ';
                 esc_html_e( 'Add Images', 'metafoundry' );
                 echo '</button>';
@@ -507,16 +507,16 @@ class MetaFoundry_Field_Renderer {
                 ? $field['conditional_logic']
                 : array();
 
-        echo '<div class="mf-editor-field mf-editor-group-field"'
-            . ' data-mf-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
-            . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
-            . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
-            . ' data-mf-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
-            . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
+        echo '<div class="metafoundry-editor-field metafoundry-editor-group-field"'
+            . ' data-metafoundry-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
+            . ' data-metafoundry-required="' . ( $required ? '1' : '0' ) . '"'
+            . ' data-metafoundry-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+            . ' data-metafoundry-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
+            . ' data-metafoundry-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
 
-        echo '<div class="mf-group-field">';
+        echo '<div class="metafoundry-group-field">';
 
-        echo '<div class="mf-group-heading">';
+        echo '<div class="metafoundry-group-heading">';
         echo '<strong>' . esc_html( $label ) . '</strong>';
         echo '</div>';
 
@@ -525,9 +525,9 @@ class MetaFoundry_Field_Renderer {
         }
 
         // Ensure an empty Group is also submitted.
-        echo '<input type="hidden" name="' . esc_attr( $input_name . '[__mf_group_present]' ) . '" value="1">';
+        echo '<input type="hidden" name="' . esc_attr( $input_name . '[__metafoundry_group_present]' ) . '" value="1">';
 
-        echo '<div class="mf-group-fields">';
+        echo '<div class="metafoundry-group-fields">';
 
         foreach ( $sub_fields as $sub_field ) {
 

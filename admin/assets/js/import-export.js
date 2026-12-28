@@ -1,36 +1,36 @@
 jQuery(document).ready(function ($) {
 
-    $('#mf-select-all-groups').on('change', function () {
+    $('#metafoundry-select-all-groups').on('change', function () {
 
-        $('.mf-export-group').prop(
+        $('.metafoundry-export-group').prop(
             'checked',
             $(this).is(':checked')
         );
 
     });
 
-    $('.mf-export-group').on('change', function () {
+    $('.metafoundry-export-group').on('change', function () {
 
-        const total = $('.mf-export-group').length;
+        const total = $('.metafoundry-export-group').length;
 
-        const checked = $('.mf-export-group:checked').length;
+        const checked = $('.metafoundry-export-group:checked').length;
 
-        $('#mf-select-all-groups').prop(
+        $('#metafoundry-select-all-groups').prop(
             'checked',
             total > 0 && total === checked
         );
 
     });
 
-    $('#mf-import-select-all').on('change', function () {
-        $('.mf-import-group').prop('checked', $(this).is(':checked'));
+    $('#metafoundry-import-select-all').on('change', function () {
+        $('.metafoundry-import-group').prop('checked', $(this).is(':checked'));
     });
 
-    $('.mf-import-group').on('change', function () {
-        const total = $('.mf-import-group').length;
-        const checked = $('.mf-import-group:checked').length;
+    $('.metafoundry-import-group').on('change', function () {
+        const total = $('.metafoundry-import-group').length;
+        const checked = $('.metafoundry-import-group:checked').length;
 
-        $('#mf-import-select-all').prop(
+        $('#metafoundry-import-select-all').prop(
             'checked',
             total > 0 && total === checked
         );

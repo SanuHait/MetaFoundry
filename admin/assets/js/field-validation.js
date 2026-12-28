@@ -14,7 +14,7 @@
      */
     function getValidationSettings($field) {
         try {
-            return JSON.parse($field.attr('data-mf-validation') || '{}');
+            return JSON.parse($field.attr('data-metafoundry-validation') || '{}');
         } catch (error) {
             return {};
         }
@@ -26,19 +26,19 @@
     function getFieldValue($field) {
 
         // Flexible Content is valid when at least one row has a selected layout.
-        if ($field.hasClass('mf-editor-flexible-field')) {
+        if ($field.hasClass('metafoundry-editor-flexible-field')) {
 
             const $rows = $field
-                .find('.mf-flexible-content-rows')
+                .find('.metafoundry-flexible-content-rows')
                 .first()
-                .children('.mf-flexible-row');
+                .children('.metafoundry-flexible-row');
 
             let hasValidRow = false;
 
             $rows.each(function () {
 
                 const selectedLayout = $(this)
-                    .find('> .mf-flexible-layout-selector .mf-flexible-layout-select')
+                    .find('> .metafoundry-flexible-layout-selector .metafoundry-flexible-layout-select')
                     .val();
 
                 if (selectedLayout) {
@@ -51,27 +51,27 @@
         }
 
         // Repeater fields are valid when at least one row exists.
-        if ($field.hasClass('mf-editor-repeater-field')) {
+        if ($field.hasClass('metafoundry-editor-repeater-field')) {
 
             const rowCount = $field
-                .find('.mf-repeater-rows')
+                .find('.metafoundry-repeater-rows')
                 .first()
-                .children('.mf-repeater-row')
+                .children('.metafoundry-repeater-row')
                 .length;
 
             return rowCount > 0 ? 'repeater_has_rows' : '';
         }
 
         // Group fields are valid when at least one child field has a value.
-        if ($field.hasClass('mf-editor-group-field')) {
+        if ($field.hasClass('metafoundry-editor-group-field')) {
 
             let hasValue = false;
 
-            $field.find('.mf-editor-field').not($field).each(function () {
+            $field.find('.metafoundry-editor-field').not($field).each(function () {
 
                 const $child = $(this);
 
-                if ($child.hasClass('mf-editor-group-field')) {
+                if ($child.hasClass('metafoundry-editor-group-field')) {
                     return;
                 }
 
@@ -87,15 +87,15 @@
         }
 
         // Image field: valid when an attachment ID is selected.
-        if ($field.find('.mf-image-field').length) {
-            const imageId = $field.find('.mf-image-id').val();
+        if ($field.find('.metafoundry-image-field').length) {
+            const imageId = $field.find('.metafoundry-image-id').val();
 
             return imageId ? imageId : '';
         }
 
         // Gallery field: valid when at least one image is selected.
-        if ($field.find('.mf-gallery-field').length) {
-            const galleryIds = $field.find('.mf-gallery-id').map(function () {
+        if ($field.find('.metafoundry-gallery-field').length) {
+            const galleryIds = $field.find('.metafoundry-gallery-id').map(function () {
                 return $(this).val();
             }).get().filter(Boolean);
 
@@ -120,7 +120,7 @@
         const $input = $inputs.first();
 
         // Read the current TinyMCE content when available.
-        if ($input.hasClass('mf-wysiwyg')) {
+        if ($input.hasClass('metafoundry-wysiwyg')) {
 
             const editor = typeof tinymce !== 'undefined'
                 ? tinymce.get($input.attr('id'))
@@ -157,16 +157,16 @@
         }
 
         // Identify complex parent fields.
-        const isGroup = $field.hasClass('mf-editor-group-field');
-        const isRepeater = $field.hasClass('mf-editor-repeater-field');
-        const isFlexible = $field.hasClass('mf-editor-flexible-field');
+        const isGroup = $field.hasClass('metafoundry-editor-group-field');
+        const isRepeater = $field.hasClass('metafoundry-editor-repeater-field');
+        const isFlexible = $field.hasClass('metafoundry-editor-flexible-field');
 
         // Validate complex parent fields separately.
         // Do this before looking for a child input.
         if (isGroup || isRepeater || isFlexible) {
 
             const settings = getValidationSettings($field);
-            const required = $field.attr('data-mf-required') === '1';
+            const required = $field.attr('data-metafoundry-required') === '1';
             const value = getFieldValue($field);
 
             let error = '';
@@ -182,7 +182,7 @@
 
         const settings = getValidationSettings($field);
 
-        const required = $field.attr('data-mf-required') === '1';
+        const required = $field.attr('data-metafoundry-required') === '1';
 
         const $input = $field.find(':input:enabled').first();
 
@@ -197,7 +197,7 @@
 
         const errorMessage = settings.error_message || '';
 
-        const isWysiwyg = $field.find('.mf-wysiwyg').length > 0;
+        const isWysiwyg = $field.find('.metafoundry-wysiwyg').length > 0;
 
         let error = '';
 
@@ -306,13 +306,13 @@
      */
     function showFieldError($field, message) {
 
-        let $error = $field.children('.mf-validation-error');
+        let $error = $field.children('.metafoundry-validation-error');
 
         if (message) {
 
             if (!$error.length) {
                 $error = $('<div>', {
-                    class: 'mf-validation-error',
+                    class: 'metafoundry-validation-error',
                     role: 'alert'
                 });
 
@@ -321,14 +321,14 @@
 
             $error.text(message);
 
-            $field.addClass('mf-field-invalid');
+            $field.addClass('metafoundry-field-invalid');
             $field.find(':input').attr('aria-invalid', 'true');
 
         } else {
 
             $error.remove();
 
-            $field.removeClass('mf-field-invalid');
+            $field.removeClass('metafoundry-field-invalid');
             $field.find(':input').removeAttr('aria-invalid');
         }
     }
@@ -339,10 +339,10 @@
      */
     $(document).on(
         'input change',
-        '.mf-editor-field :input',
+        '.metafoundry-editor-field :input',
         function () {
 
-            const $field = $(this).closest('.mf-editor-field');
+            const $field = $(this).closest('.metafoundry-editor-field');
 
             // Ignore fields hidden by conditional logic.
             if (!$field.is(':visible')) {
@@ -352,7 +352,7 @@
 
             validateField($field);
 
-            $field.parents('.mf-editor-group-field').each(function () {
+            $field.parents('.metafoundry-editor-group-field').each(function () {
                 validateField($(this));
             });
         }
@@ -363,10 +363,10 @@
      */
     $(document).on(
         'click',
-        '.mf-select-image, .mf-remove-image, .mf-select-gallery, .mf-gallery-remove',
+        '.metafoundry-select-image, .metafoundry-remove-image, .metafoundry-select-gallery, .metafoundry-gallery-remove',
         function () {
 
-            const $field = $(this).closest('.mf-editor-field');
+            const $field = $(this).closest('.metafoundry-editor-field');
 
             if (!$field.length) {
                 return;
@@ -375,7 +375,7 @@
             requestAnimationFrame(function () {
                 validateField($field);
 
-                $field.parents('.mf-editor-group-field, .mf-editor-repeater-field').each(function () {
+                $field.parents('.metafoundry-editor-group-field, .metafoundry-editor-repeater-field').each(function () {
                     validateField($(this));
                 });
             });
@@ -387,10 +387,10 @@
      */
     $(document).on(
         'click',
-        '.mf-add-flexible-row, .mf-remove-flexible-row',
+        '.metafoundry-add-flexible-row, .metafoundry-remove-flexible-row',
         function () {
 
-            const $flexible = $(this).closest('.mf-editor-flexible-field');
+            const $flexible = $(this).closest('.metafoundry-editor-flexible-field');
 
             if (!$flexible.length) {
                 return;
@@ -402,7 +402,7 @@
 
                 // Revalidate parent Group and Repeater fields.
                 $flexible.parents(
-                    '.mf-editor-group-field, .mf-editor-repeater-field'
+                    '.metafoundry-editor-group-field, .metafoundry-editor-repeater-field'
                 ).each(function () {
                     validateField($(this));
                 });
@@ -415,14 +415,14 @@
      */
     $(document).on(
         'change',
-        '.mf-flexible-layout-select',
+        '.metafoundry-flexible-layout-select',
         function () {
 
-            const $row = $(this).closest('.mf-flexible-row');
-            const $flexible = $(this).closest('.mf-editor-flexible-field');
+            const $row = $(this).closest('.metafoundry-flexible-row');
+            const $flexible = $(this).closest('.metafoundry-editor-flexible-field');
 
             // Validate the selected layout's visible subfields.
-            $row.find('.mf-flexible-layout-panel:visible .mf-editor-field').each(function () {
+            $row.find('.metafoundry-flexible-layout-panel:visible .metafoundry-editor-field').each(function () {
                 validateField($(this));
             });
 
@@ -437,12 +437,12 @@
      */
     $(document).on(
         'change',
-        '.mf-flexible-layout-select',
+        '.metafoundry-flexible-layout-select',
         function () {
 
-            const $row = $(this).closest('.mf-flexible-row');
+            const $row = $(this).closest('.metafoundry-flexible-row');
 
-            $row.find('.mf-flexible-layout-panel[hidden] .mf-editor-field').each(function () {
+            $row.find('.metafoundry-flexible-layout-panel[hidden] .metafoundry-editor-field').each(function () {
                 showFieldError($(this), '');
             });
         }
@@ -453,10 +453,10 @@
      */
     $(document).on(
         'click',
-        '.mf-add-repeater-row, .mf-remove-repeater-row',
+        '.metafoundry-add-repeater-row, .metafoundry-remove-repeater-row',
         function () {
 
-            const $repeater = $(this).closest('.mf-editor-repeater-field');
+            const $repeater = $(this).closest('.metafoundry-editor-repeater-field');
 
             if (!$repeater.length) {
                 return;
@@ -469,7 +469,7 @@
 
                 // Also revalidate any parent Repeater or Group.
                 $repeater.parents(
-                    '.mf-editor-repeater-field, .mf-editor-group-field'
+                    '.metafoundry-editor-repeater-field, .metafoundry-editor-group-field'
                 ).each(function () {
                     validateField($(this));
                 });
@@ -491,7 +491,7 @@
         editor.on('input keyup change SetContent', function () {
 
             const $textarea = $('#' + editor.id);
-            const $field = $textarea.closest('.mf-editor-field');
+            const $field = $textarea.closest('.metafoundry-editor-field');
 
             if ($field.length) {
                 validateField($field);
@@ -526,12 +526,12 @@
         let isValid = true;
         let $firstInvalidField = null;
 
-        $('#post .mf-editor-field:visible').each(function () {
+        $('#post .metafoundry-editor-field:visible').each(function () {
 
             const $field = $(this);
 
             // Skip fields inside inactive Flexible Content layouts.
-            if ($field.closest('.mf-flexible-layout-panel[hidden]').length) {
+            if ($field.closest('.metafoundry-flexible-layout-panel[hidden]').length) {
                 return;
             }
 
@@ -618,14 +618,14 @@ function initGutenbergValidation(attempt) {
 
         let isValid = true;
 
-        $('.mf-editor-field:visible').each(function () {
+        $('.metafoundry-editor-field:visible').each(function () {
 
             const $field = $(this);
 
             // Ignore inactive Flexible Content layouts.
             if (
                 $field.closest(
-                    '.mf-flexible-layout-panel[hidden]'
+                    '.metafoundry-flexible-layout-panel[hidden]'
                 ).length
             ) {
                 return;
@@ -656,7 +656,7 @@ function initGutenbergValidation(attempt) {
     // Gutenberg data store. Recheck the save lock directly when a field changes.
     $(document).on(
         'input change click',
-        '.mf-editor-field :input',
+        '.metafoundry-editor-field :input',
         function () {
             requestAnimationFrame(validateMetaFoundryFields);
         }
@@ -713,13 +713,13 @@ function initGutenbergValidation(attempt) {
 
         let isValid = true;
 
-        $('.mf-editor-field:visible').each(function () {
+        $('.metafoundry-editor-field:visible').each(function () {
 
             const $field = $(this);
 
             if (
                 $field.closest(
-                    '.mf-flexible-layout-panel[hidden]'
+                    '.metafoundry-flexible-layout-panel[hidden]'
                 ).length
             ) {
                 return;
@@ -744,7 +744,7 @@ function initGutenbergValidation(attempt) {
     // Validate only when MetaFoundry fields change.
     $(document).on(
         'input.mfGutenberg change.mfGutenberg',
-        '.mf-editor-field :input',
+        '.metafoundry-editor-field :input',
         function () {
             requestAnimationFrame(validateMetaFoundryFields);
         }
@@ -753,7 +753,7 @@ function initGutenbergValidation(attempt) {
     // Handle dynamic field changes.
     $(document).on(
         'click.mfGutenberg',
-        '.mf-add-repeater-row, .mf-remove-repeater-row, .mf-add-flexible-row, .mf-remove-flexible-row',
+        '.metafoundry-add-repeater-row, .metafoundry-remove-repeater-row, .metafoundry-add-flexible-row, .metafoundry-remove-flexible-row',
         function () {
             requestAnimationFrame(validateMetaFoundryFields);
         }

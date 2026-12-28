@@ -37,15 +37,15 @@ Create field groups, configure field types, define where fields appear, and retr
 
 Retrieve an individual field value:
 
-`mf_get_field( 'field_name', $post_id );`
+`metafoundry_get_field( 'field_name', $post_id );`
 
 Retrieve all field values:
 
-`mf_get_fields( $post_id );`
+`metafoundry_get_fields( $post_id );`
 
 Example:
 
-`$heading = mf_get_field( 'hero_heading', get_the_ID() );`
+`$heading = metafoundry_get_field( 'hero_heading', get_the_ID() );`
 
 Use the returned values in your theme templates as needed.
 
@@ -71,7 +71,7 @@ Yes. MetaFoundry supports Group, Repeater, and Flexible Content fields with nest
 
 = Can I use MetaFoundry fields in my theme? =
 
-Yes. Use `mf_get_field()` to retrieve an individual field or `mf_get_fields()` to retrieve all field values for a post.
+Yes. Use `metafoundry_get_field()` to retrieve an individual field or `metafoundry_get_fields()` to retrieve all field values for a post.
 
 = Does MetaFoundry support the Gutenberg editor? =
 

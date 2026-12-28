@@ -18,15 +18,15 @@
 defined( 'ABSPATH' ) || exit;
 
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Existing public constants retained for backward compatibility.
-define( 'METAF_VERSION', '1.0.0' );
+define( 'METAFOUNDRY_VERSION', '1.0.0' );
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Existing public constants retained for backward compatibility.
-define( 'METAF_FILE', __FILE__ );
+define( 'METAFOUNDRY_FILE', __FILE__ );
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Existing public constants retained for backward compatibility.
-define( 'METAF_PATH', plugin_dir_path( __FILE__ ) );
+define( 'METAFOUNDRY_PATH', plugin_dir_path( __FILE__ ) );
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Existing public constants retained for backward compatibility.
-define( 'METAF_URL', plugin_dir_url( __FILE__ ) );
+define( 'METAFOUNDRY_URL', plugin_dir_url( __FILE__ ) );
 
-require_once METAF_PATH . 'includes/class-metafoundry.php';
+require_once METAFOUNDRY_PATH . 'includes/class-metafoundry.php';
 
 
 /**
@@ -41,17 +41,17 @@ add_action( 'plugins_loaded', 'metafoundry_init' );
  * Plugin activation.
  */
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Existing activation callback retained for backward compatibility.
-function mf_activate_plugin() {
-    add_option( 'mf_version', METAF_VERSION );
+function metafoundry_activate_plugin() {
+    add_option( 'metafoundry_version', METAFOUNDRY_VERSION );
 }
-register_activation_hook( __FILE__, 'mf_activate_plugin' );
+register_activation_hook( __FILE__, 'metafoundry_activate_plugin' );
 
 /**
  * Plugin deactivation.
  */
 // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- Existing deactivation callback retained for backward compatibility.
-function mf_deactivate_plugin() {
+function metafoundry_deactivate_plugin() {
     // Preserve user data when deactivated.
 }
-register_deactivation_hook( __FILE__, 'mf_deactivate_plugin' );
+register_deactivation_hook( __FILE__, 'metafoundry_deactivate_plugin' );
 

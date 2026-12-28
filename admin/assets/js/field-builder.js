@@ -1,8 +1,8 @@
 jQuery(function ($) {
     'use strict';
 
-    const $list = $('#mf-fields-list');
-    const template = $('#mf-field-row-template').html();
+    const $list = $('#metafoundry-fields-list');
+    const template = $('#metafoundry-field-row-template').html();
 
     if (!$list.length || !template) {
         return;
@@ -25,15 +25,15 @@ jQuery(function ($) {
      */
     function updateRowTitle($row) {
         const label = $.trim(
-            $row.children('.mf-field-row-content')
-                .children('.mf-field-grid')
-                .find('.mf-field-label')
+            $row.children('.metafoundry-field-row-content')
+                .children('.metafoundry-field-grid')
+                .find('.metafoundry-field-label')
                 .first()
                 .val() || ''
         );
 
-        $row.children('.mf-field-row-top')
-            .find('.mf-field-row-title')
+        $row.children('.metafoundry-field-row-top')
+            .find('.metafoundry-field-row-title')
             .text(label || 'New Field');
     }
 
@@ -54,7 +54,7 @@ jQuery(function ($) {
      * must be updated explicitly when their parent field moves.
      */
     function reindexFlexibleLayouts($wrap, prefix) {
-        const $layouts = $wrap.children('.mf-flexible-layouts-list');
+        const $layouts = $wrap.children('.metafoundry-flexible-layouts-list');
 
         if (!$layouts.length) {
             return;
@@ -62,7 +62,7 @@ jQuery(function ($) {
 
         $layouts.attr('data-prefix', prefix + '[layouts]');
 
-        $layouts.children('.mf-flexible-layout').each(function (index) {
+        $layouts.children('.metafoundry-flexible-layout').each(function (index) {
             const $layout = $(this);
             const layoutPrefix = prefix + '[layouts]';
 
@@ -79,8 +79,8 @@ jQuery(function ($) {
                 }
             });
 
-            const $subFields = $layout.children('.mf-sub-fields-wrap')
-                .children('.mf-sub-fields-list');
+            const $subFields = $layout.children('.metafoundry-sub-fields-wrap')
+                .children('.metafoundry-sub-fields-list');
 
             if ($subFields.length) {
                 $subFields.attr(
@@ -103,7 +103,7 @@ jQuery(function ($) {
             return;
         }
 
-        $container.children('.mf-field-row').each(function (index) {
+        $container.children('.metafoundry-field-row').each(function (index) {
             const $row = $(this);
 
             // Update this row and all its descendant input names.
@@ -119,14 +119,14 @@ jQuery(function ($) {
             });
 
             // Update the nested collection prefix after this row is reindexed.
-            const $subFields = $row.children('.mf-field-row-content')
-                .children('.mf-sub-fields-wrap')
-                .children('.mf-sub-fields-list');
+            const $subFields = $row.children('.metafoundry-field-row-content')
+                .children('.metafoundry-sub-fields-wrap')
+                .children('.metafoundry-sub-fields-list');
 
             if ($subFields.length) {
-                const labelName = $row.children('.mf-field-row-content')
-                    .children('.mf-field-grid')
-                    .find('.mf-field-label')
+                const labelName = $row.children('.metafoundry-field-row-content')
+                    .children('.metafoundry-field-grid')
+                    .find('.metafoundry-field-label')
                     .first()
                     .attr('name');
 
@@ -140,13 +140,13 @@ jQuery(function ($) {
                 }
             }
 
-            const $flexibleWrap = $row.children('.mf-field-row-content')
-                .children('.mf-flexible-layouts-wrap');
+            const $flexibleWrap = $row.children('.metafoundry-field-row-content')
+                .children('.metafoundry-flexible-layouts-wrap');
 
             if ($flexibleWrap.length) {
-                const labelName = $row.children('.mf-field-row-content')
-                    .children('.mf-field-grid')
-                    .find('.mf-field-label')
+                const labelName = $row.children('.metafoundry-field-row-content')
+                    .children('.metafoundry-field-grid')
+                    .find('.metafoundry-field-label')
                     .first()
                     .attr('name');
 
@@ -164,15 +164,15 @@ jQuery(function ($) {
      * Update empty states for all collections.
      */
     function updateEmptyStates() {
-        $('.mf-fields-list, .mf-sub-fields-list').each(function () {
+        $('.metafoundry-fields-list, .metafoundry-sub-fields-list').each(function () {
             const $container = $(this);
-            const hasRows = $container.children('.mf-field-row').length > 0;
+            const hasRows = $container.children('.metafoundry-field-row').length > 0;
 
-            if ($container.is('#mf-fields-list')) {
-                $('.mf-no-fields').prop('hidden', hasRows);
+            if ($container.is('#metafoundry-fields-list')) {
+                $('.metafoundry-no-fields').prop('hidden', hasRows);
             } else {
                 $container
-                    .siblings('.mf-empty-subfields')
+                    .siblings('.metafoundry-empty-subfields')
                     .prop('hidden', hasRows);
             }
         });
@@ -187,7 +187,7 @@ jQuery(function ($) {
         }
 
         const depth = parseInt($container.attr('data-depth'), 10) || 0;
-        const index = $container.children('.mf-field-row').length;
+        const index = $container.children('.metafoundry-field-row').length;
 
         const token = '__INDEX_' + depth + '__';
 
@@ -203,24 +203,24 @@ jQuery(function ($) {
         reindexCollection($container);
         updateEmptyStates();
 
-        $row.find('> .mf-field-row-content > .mf-field-grid > p:first-child .mf-field-label')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-field-grid > p:first-child .metafoundry-field-label')
             .trigger('focus');
     }
 
     /**
      * Add top-level field.
      */
-    $('#mf-add-field').on('click', function () {
+    $('#metafoundry-add-field').on('click', function () {
         addField($list, template);
     });
 
     /**
      * Add repeater subfield.
      */
-    $(document).on('click', '.mf-add-subfield', function () {
-        const $wrap = $(this).closest('.mf-sub-fields-wrap');
-        const $container = $wrap.children('.mf-sub-fields-list');
-        const rowTemplate = $wrap.children('.mf-subfield-template').html();
+    $(document).on('click', '.metafoundry-add-subfield', function () {
+        const $wrap = $(this).closest('.metafoundry-sub-fields-wrap');
+        const $container = $wrap.children('.metafoundry-sub-fields-list');
+        const rowTemplate = $wrap.children('.metafoundry-subfield-template').html();
 
         addField($container, rowTemplate);
     });
@@ -231,7 +231,7 @@ jQuery(function ($) {
     function getNextLayoutIndex($container) {
         let maxIndex = -1;
 
-        $container.children('.mf-flexible-layout').each(function () {
+        $container.children('.metafoundry-flexible-layout').each(function () {
             const index = parseInt($(this).attr('data-layout-index'), 10);
 
             if (!isNaN(index)) {
@@ -245,10 +245,10 @@ jQuery(function ($) {
     /**
      * Add a Flexible Content layout definition.
      */
-    $(document).on('click', '.mf-add-layout', function () {
-        const $wrap = $(this).closest('.mf-flexible-layouts-wrap');
-        const $container = $wrap.children('.mf-flexible-layouts-list');
-        const $template = $wrap.children('.mf-flexible-layout-template');
+    $(document).on('click', '.metafoundry-add-layout', function () {
+        const $wrap = $(this).closest('.metafoundry-flexible-layouts-wrap');
+        const $container = $wrap.children('.metafoundry-flexible-layouts-list');
+        const $template = $wrap.children('.metafoundry-flexible-layout-template');
 
         if (!$container.length || !$template.length) {
             return;
@@ -263,42 +263,42 @@ jQuery(function ($) {
             $wrap,
             ($container.attr('data-prefix') || '').replace(/\[layouts\]$/, '')
         );
-        $wrap.children('.mf-empty-layouts').prop('hidden', true);
+        $wrap.children('.metafoundry-empty-layouts').prop('hidden', true);
 
-        $layout.find('.mf-layout-label').trigger('focus');
+        $layout.find('.metafoundry-layout-label').trigger('focus');
     });
 
-    $(document).on('click', '.mf-remove-layout', function () {
-        const $wrap = $(this).closest('.mf-flexible-layouts-wrap');
-        $(this).closest('.mf-flexible-layout').remove();
+    $(document).on('click', '.metafoundry-remove-layout', function () {
+        const $wrap = $(this).closest('.metafoundry-flexible-layouts-wrap');
+        $(this).closest('.metafoundry-flexible-layout').remove();
 
         reindexFlexibleLayouts(
             $wrap,
-            ($wrap.children('.mf-flexible-layouts-list').attr('data-prefix') || '')
+            ($wrap.children('.metafoundry-flexible-layouts-list').attr('data-prefix') || '')
                 .replace(/\[layouts\]$/, '')
         );
 
-        $wrap.children('.mf-empty-layouts').prop(
+        $wrap.children('.metafoundry-empty-layouts').prop(
             'hidden',
-            $wrap.children('.mf-flexible-layouts-list')
-                .children('.mf-flexible-layout').length > 0
+            $wrap.children('.metafoundry-flexible-layouts-list')
+                .children('.metafoundry-flexible-layout').length > 0
         );
     });
 
-    $(document).on('input', '.mf-layout-label', function () {
-        const $layout = $(this).closest('.mf-flexible-layout');
-        const $name = $layout.find('.mf-layout-name').first();
+    $(document).on('input', '.metafoundry-layout-label', function () {
+        const $layout = $(this).closest('.metafoundry-flexible-layout');
+        const $name = $layout.find('.metafoundry-layout-name').first();
 
         if (!$name.data('manually-edited')) {
             $name.val(makeFieldName($(this).val()));
         }
 
-        $layout.find('.mf-flexible-layout-title').text(
+        $layout.find('.metafoundry-flexible-layout-title').text(
             $.trim($(this).val()) || 'New Layout'
         );
     });
 
-    $(document).on('input', '.mf-layout-name', function () {
+    $(document).on('input', '.metafoundry-layout-name', function () {
         $(this).data('manually-edited', true);
         this.value = makeFieldName(this.value);
     });
@@ -306,8 +306,8 @@ jQuery(function ($) {
     /**
      * Remove field.
      */
-    $(document).on('click', '.mf-remove-field', function () {
-        const $row = $(this).closest('.mf-field-row');
+    $(document).on('click', '.metafoundry-remove-field', function () {
+        const $row = $(this).closest('.metafoundry-field-row');
         const $container = $row.parent();
 
         $row.remove();
@@ -322,10 +322,10 @@ jQuery(function ($) {
      * This works for top-level fields and every nested field because all
      * field rows use the same markup and class names.
      */
-    $(document).on('click', '.mf-toggle-field', function () {
+    $(document).on('click', '.metafoundry-toggle-field', function () {
         const $toggle = $(this);
-        const $row = $toggle.closest('.mf-field-row');
-        const $content = $row.children('.mf-field-row-content');
+        const $row = $toggle.closest('.metafoundry-field-row');
+        const $content = $row.children('.metafoundry-field-row-content');
         const isExpanded = 'true' === $toggle.attr('aria-expanded');
 
         $content.prop('hidden', isExpanded);
@@ -346,9 +346,9 @@ jQuery(function ($) {
     /**
      * Automatically generate field names.
      */
-    $(document).on('input', '.mf-field-label', function () {
-        const $row = $(this).closest('.mf-field-row');
-        const $name = $row.find('> .mf-field-row-content > .mf-field-grid > p:nth-child(2) .mf-field-name');
+    $(document).on('input', '.metafoundry-field-label', function () {
+        const $row = $(this).closest('.metafoundry-field-row');
+        const $name = $row.find('> .metafoundry-field-row-content > .metafoundry-field-grid > p:nth-child(2) .metafoundry-field-name');
 
         if (!$name.data('manually-edited')) {
             $name.val(makeFieldName($(this).val()));
@@ -360,7 +360,7 @@ jQuery(function ($) {
     /**
      * Mark manually edited field names.
      */
-    $(document).on('input', '.mf-field-name', function () {
+    $(document).on('input', '.metafoundry-field-name', function () {
         $(this).data('manually-edited', true);
         this.value = makeFieldName(this.value);
     });
@@ -368,8 +368,8 @@ jQuery(function ($) {
     /**
      * Show or hide field-specific settings.
      */
-    $(document).on('change', '.mf-field-type', function () {
-        const $row = $(this).closest('.mf-field-row');
+    $(document).on('change', '.metafoundry-field-type', function () {
+        const $row = $(this).closest('.metafoundry-field-row');
         const type = $(this).val();
 
         const showChoices = [
@@ -385,46 +385,46 @@ jQuery(function ($) {
             ? 'Group Sub Fields'
             : 'Repeater Sub Fields';
 
-        $row.find('.mf-sub-fields-title').text(subFieldsTitle);
+        $row.find('.metafoundry-sub-fields-title').text(subFieldsTitle);
 
         const isImage = type === 'image';
         const isGallery = type === 'gallery';
 
-        $row.find('> .mf-field-row-content > .mf-field-grid > .mf-choices-wrap')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-field-grid > .metafoundry-choices-wrap')
             .prop('hidden', !showChoices);
 
-        $row.find('> .mf-field-row-content > .mf-field-grid > .mf-image-settings')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-field-grid > .metafoundry-image-settings')
             .prop('hidden', !isImage);
 
-        $row.find('> .mf-field-row-content > .mf-field-grid > .mf-gallery-settings')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-field-grid > .metafoundry-gallery-settings')
             .prop('hidden', !isGallery);
 
-        $row.find('> .mf-field-row-content > .mf-sub-fields-wrap')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-sub-fields-wrap')
             .prop('hidden', !hasSubFields);
 
-        $row.find('> .mf-field-row-content > .mf-flexible-layouts-wrap')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-flexible-layouts-wrap')
             .prop('hidden', !hasLayouts);
         // Toggle validation settings based on field type.
-        $row.find('.mf-validation-length-settings')
+        $row.find('.metafoundry-validation-length-settings')
             .prop('hidden', !['text', 'textarea'].includes(type));
 
-        $row.find('.mf-validation-number-settings')
+        $row.find('.metafoundry-validation-number-settings')
             .prop('hidden', type !== 'number');
 
-        $row.find('.mf-validation-email-settings')
+        $row.find('.metafoundry-validation-email-settings')
             .prop('hidden', type !== 'email');
 
-        $row.find('.mf-validation-url-settings')
+        $row.find('.metafoundry-validation-url-settings')
             .prop('hidden', type !== 'url');
     });
     
     /**
      * Toggle Conditional Logic settings.
      */
-    $(document).on('change', '.mf-conditional-enabled', function () {
-        const $row = $(this).closest('.mf-field-row');
+    $(document).on('change', '.metafoundry-conditional-enabled', function () {
+        const $row = $(this).closest('.metafoundry-field-row');
 
-        $row.find('> .mf-field-row-content > .mf-conditional-logic > .mf-conditional-settings')
+        $row.find('> .metafoundry-field-row-content > .metafoundry-conditional-logic > .metafoundry-conditional-settings')
             .prop('hidden', !this.checked);
     });
 
@@ -434,7 +434,7 @@ jQuery(function ($) {
     function getNextConditionIndex($container) {
         let maxIndex = -1;
 
-        $container.children('.mf-conditional-rule').each(function () {
+        $container.children('.metafoundry-conditional-rule').each(function () {
             const $input = $(this).find('input[name*="[field]"]').first();
             const name = $input.attr('name') || '';
 
@@ -452,7 +452,7 @@ jQuery(function ($) {
      * Reindex condition names after removal.
      */
     function reindexConditions($container) {
-        $container.children('.mf-conditional-rule').each(function (index) {
+        $container.children('.metafoundry-conditional-rule').each(function (index) {
             const $rule = $(this);
 
             $rule.find('[name]').each(function () {
@@ -474,10 +474,10 @@ jQuery(function ($) {
     /**
      * Add a new conditional rule.
      */
-    $(document).on('click', '.mf-add-condition', function () {
-        const $settings = $(this).closest('.mf-conditional-settings');
-        const $container = $settings.children('.mf-conditional-rules');
-        const $template = $settings.children('.mf-conditional-rule-template');
+    $(document).on('click', '.metafoundry-add-condition', function () {
+        const $settings = $(this).closest('.metafoundry-conditional-settings');
+        const $container = $settings.children('.metafoundry-conditional-rules');
+        const $template = $settings.children('.metafoundry-conditional-rule-template');
 
         if (!$container.length || !$template.length) {
             return;
@@ -500,10 +500,10 @@ jQuery(function ($) {
     /**
      * Remove a conditional rule.
      */
-    $(document).on('click', '.mf-remove-condition', function () {
-        const $container = $(this).closest('.mf-conditional-rules');
+    $(document).on('click', '.metafoundry-remove-condition', function () {
+        const $container = $(this).closest('.metafoundry-conditional-rules');
 
-        $(this).closest('.mf-conditional-rule').remove();
+        $(this).closest('.metafoundry-conditional-rule').remove();
 
         reindexConditions($container);
     });
@@ -511,7 +511,7 @@ jQuery(function ($) {
     /**
      * Show or hide comparison value based on the selected operator.
      */
-    $(document).on('change', '.mf-conditional-operator', function () {
+    $(document).on('change', '.metafoundry-conditional-operator', function () {
         const operator = $(this).val();
 
         const requiresValue = ![
@@ -520,8 +520,8 @@ jQuery(function ($) {
         ].includes(operator);
 
         $(this)
-            .closest('.mf-conditional-rule')
-            .find('.mf-conditional-value-wrap')
+            .closest('.metafoundry-conditional-rule')
+            .find('.metafoundry-conditional-value-wrap')
             .prop('hidden', !requiresValue);
     });
 
@@ -535,10 +535,10 @@ jQuery(function ($) {
         }
 
         $container.sortable({
-            handle: '.mf-drag-handle',
+            handle: '.metafoundry-drag-handle',
             axis: 'y',
-            items: '> .mf-field-row',
-            placeholder: 'mf-sort-placeholder',
+            items: '> .metafoundry-field-row',
+            placeholder: 'metafoundry-sort-placeholder',
 
             update: function () {
                 reindexCollection($container);
@@ -552,7 +552,7 @@ jQuery(function ($) {
      * Enable sorting for existing and newly created nested collections.
      */
     function enableAllSorting() {
-        $('.mf-fields-list, .mf-sub-fields-list').each(function () {
+        $('.metafoundry-fields-list, .metafoundry-sub-fields-list').each(function () {
             enableSorting($(this));
         });
     }
@@ -560,29 +560,29 @@ jQuery(function ($) {
     /**
      * Reindex all fields before saving.
      */
-    $('#mf-field-group-form').on('submit', function () {
+    $('#metafoundry-field-group-form').on('submit', function () {
         reindexCollection($list);
     });
     /**
      * Initialize validation settings for existing fields.
      */
-    $('.mf-field-row').each(function () {
+    $('.metafoundry-field-row').each(function () {
         const $row = $(this);
         // The type select is inside a <p> within the field grid, so it is not
         // a direct child of the grid. The previous selector returned undefined
         // on page load and hid all type-specific validation settings.
-        const type = $row.find('> .mf-field-row-content > .mf-field-grid .mf-field-type').val();
+        const type = $row.find('> .metafoundry-field-row-content > .metafoundry-field-grid .metafoundry-field-type').val();
 
-        $row.find('.mf-validation-length-settings')
+        $row.find('.metafoundry-validation-length-settings')
             .prop('hidden', !['text', 'textarea'].includes(type));
 
-        $row.find('.mf-validation-number-settings')
+        $row.find('.metafoundry-validation-number-settings')
             .prop('hidden', type !== 'number');
 
-        $row.find('.mf-validation-email-settings')
+        $row.find('.metafoundry-validation-email-settings')
             .prop('hidden', type !== 'email');
 
-        $row.find('.mf-validation-url-settings')
+        $row.find('.metafoundry-validation-url-settings')
             .prop('hidden', type !== 'url');
     });
 

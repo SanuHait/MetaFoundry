@@ -110,7 +110,7 @@ jQuery(function ($) {
 
         try {
             conditions = JSON.parse(
-                $target.attr('data-mf-conditions') || '{}'
+                $target.attr('data-metafoundry-conditions') || '{}'
             );
         } catch (error) {
             return;
@@ -131,8 +131,8 @@ jQuery(function ($) {
         }
 
         const results = rules.map(function (rule) {
-            const $controller = $('.mf-editor-field').filter(function () {
-                return $(this).attr('data-mf-field-name') === rule.field;
+            const $controller = $('.metafoundry-editor-field').filter(function () {
+                return $(this).attr('data-metafoundry-field-name') === rule.field;
             }).first();
 
             if (!$controller.length) {
@@ -157,7 +157,7 @@ jQuery(function ($) {
      * Evaluate all conditional fields.
      */
     function updateConditionalFields() {
-        $('.mf-editor-field[data-mf-conditional="1"]').each(function () {
+        $('.metafoundry-editor-field[data-metafoundry-conditional="1"]').each(function () {
             evaluateField($(this));
         });
     }
@@ -165,7 +165,7 @@ jQuery(function ($) {
     // Update conditions when an editor field changes.
     $(document).on(
         'input change',
-        '.mf-editor-field input, .mf-editor-field select, .mf-editor-field textarea',
+        '.metafoundry-editor-field input, .metafoundry-editor-field select, .metafoundry-editor-field textarea',
         updateConditionalFields
     );
 

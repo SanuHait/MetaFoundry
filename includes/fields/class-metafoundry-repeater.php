@@ -66,21 +66,21 @@ class MetaFoundry_Repeater {
             ? $field['label']
             : __( 'Repeater', 'metafoundry' );
 
-        echo '<div class="mf-editor-field mf-editor-repeater-field"'
-            . ' data-mf-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
-            . ' data-mf-input-name="' . esc_attr( $input_name ) . '"'
-            . ' data-mf-required="' . ( $required ? '1' : '0' ) . '"'
-            . ' data-mf-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
-            . ' data-mf-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
-            . ' data-mf-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
+        echo '<div class="metafoundry-editor-field metafoundry-editor-repeater-field"'
+            . ' data-metafoundry-field-name="' . esc_attr( sanitize_key( $field['name'] ?? '' ) ) . '"'
+            . ' data-metafoundry-input-name="' . esc_attr( $input_name ) . '"'
+            . ' data-metafoundry-required="' . ( $required ? '1' : '0' ) . '"'
+            . ' data-metafoundry-validation="' . esc_attr( wp_json_encode( $validation ) ) . '"'
+            . ' data-metafoundry-conditional="' . ( ! empty( $conditional_logic['enabled'] ) ? '1' : '0' ) . '"'
+            . ' data-metafoundry-conditions="' . esc_attr( wp_json_encode( $conditional_logic ) ) . '">';
 
-        echo '<div class="mf-repeater" data-index-token="' . esc_attr( $index_token ) . '">';
+        echo '<div class="metafoundry-repeater" data-index-token="' . esc_attr( $index_token ) . '">';
 
-        echo '<div class="mf-repeater-heading">';
+        echo '<div class="metafoundry-repeater-heading">';
         echo '<strong>' . esc_html( $label ) . '</strong>';
         echo '</div>';
 
-        echo '<div class="mf-repeater-rows">';
+        echo '<div class="metafoundry-repeater-rows">';
 
         foreach ( $rows as $row_index => $row_value ) {
 
@@ -101,7 +101,7 @@ class MetaFoundry_Repeater {
         echo '</div>';
 
         // Template used when a new row is added.
-        echo '<template class="mf-repeater-template">';
+        echo '<template class="metafoundry-repeater-template">';
 
         self::render_row(
             $field,
@@ -114,7 +114,7 @@ class MetaFoundry_Repeater {
 
         echo '</template>';
 
-        echo '<button type="button" class="button mf-add-repeater-row">';
+        echo '<button type="button" class="button metafoundry-add-repeater-row">';
         echo '<span class="dashicons dashicons-plus-alt2"></span> ';
         esc_html_e( 'Add Row', 'metafoundry' );
         echo '</button>';
@@ -144,21 +144,21 @@ class MetaFoundry_Repeater {
 
         $row_id = $input_id . '_' . $row_index;
 
-        echo '<div class="mf-repeater-row" data-row-index="' . esc_attr( $row_index ) . '">';
+        echo '<div class="metafoundry-repeater-row" data-row-index="' . esc_attr( $row_index ) . '">';
 
-        echo '<div class="mf-repeater-row-header">';
+        echo '<div class="metafoundry-repeater-row-header">';
 
-        echo '<span class="mf-repeater-drag dashicons dashicons-move" title="' . esc_attr__( 'Drag to reorder', 'metafoundry' ) . '"></span>';
+        echo '<span class="metafoundry-repeater-drag dashicons dashicons-move" title="' . esc_attr__( 'Drag to reorder', 'metafoundry' ) . '"></span>';
 
         echo '<strong>' . esc_html__( 'Row', 'metafoundry' ) . '</strong>';
 
-        echo '<button type="button" class="button-link-delete mf-remove-repeater-row">';
+        echo '<button type="button" class="button-link-delete metafoundry-remove-repeater-row">';
         esc_html_e( 'Remove', 'metafoundry' );
         echo '</button>';
 
         echo '</div>';
 
-        echo '<div class="mf-repeater-row-fields">';
+        echo '<div class="metafoundry-repeater-row-fields">';
 
         foreach ( $sub_fields as $sub_field ) {
 

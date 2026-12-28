@@ -25,7 +25,7 @@ class MetaFoundry_Location_Rules {
 
         $groups = get_posts(
             array(
-                'post_type'      => 'mf_field_group',
+                'post_type'      => 'metafoundry_group',
                 'post_status'    => 'publish',
                 'posts_per_page' => -1,
                 'orderby'        => 'menu_order',
@@ -40,7 +40,7 @@ class MetaFoundry_Location_Rules {
             // The admin saves the current rule configuration here.
             $rules = get_post_meta(
                 $group->ID,
-                '_mf_location_rules',
+                '_metafoundry_location_rules',
                 true
             );
 
@@ -51,7 +51,7 @@ class MetaFoundry_Location_Rules {
             ) {
                 $rules = get_post_meta(
                     $group->ID,
-                    '_mf_location_rules_rules',
+                    '_metafoundry_location_rules_rules',
                     true
                 );
             }
@@ -63,7 +63,7 @@ class MetaFoundry_Location_Rules {
             ) {
                 $legacy_location = get_post_meta(
                     $group->ID,
-                    '_mf_location',
+                    '_metafoundry_location',
                     true
                 );
 
@@ -277,7 +277,7 @@ class MetaFoundry_Location_Rules {
 
         $existing_rules = get_post_meta(
             $group_id,
-            '_mf_location_rules_rules',
+            '_metafoundry_location_rules_rules',
             true
         );
 
@@ -287,7 +287,7 @@ class MetaFoundry_Location_Rules {
 
         $legacy_location = get_post_meta(
             $group_id,
-            '_mf_location_rules',
+            '_metafoundry_location_rules',
             true
         );
 
@@ -312,7 +312,7 @@ class MetaFoundry_Location_Rules {
 
         update_post_meta(
             $group_id,
-            '_mf_location_rules_rules',
+            '_metafoundry_location_rules_rules',
             $rules
         );
 

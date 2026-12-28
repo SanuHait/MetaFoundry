@@ -71,16 +71,16 @@ class MetaFoundry_Fields {
 
         wp_enqueue_style(
             'metafoundry-admin',
-            METAF_URL . 'admin/assets/css/admin.css',
+            METAFOUNDRY_URL . 'admin/assets/css/admin.css',
             array(),
-            filemtime( METAF_PATH . 'admin/assets/css/admin.css' )
+            filemtime( METAFOUNDRY_PATH . 'admin/assets/css/admin.css' )
         );
 
         wp_enqueue_script(
             'metafoundry-media-picker',
-            METAF_URL . 'admin/assets/js/media-picker.js',
+            METAFOUNDRY_URL . 'admin/assets/js/media-picker.js',
             array( 'jquery' , 'jquery-ui-sortable'),
-            filemtime( METAF_PATH . 'admin/assets/js/media-picker.js' ),
+            filemtime( METAFOUNDRY_PATH . 'admin/assets/js/media-picker.js' ),
             true
         );
 
@@ -90,31 +90,31 @@ class MetaFoundry_Fields {
 
         wp_enqueue_script(
             'metafoundry-field-editor',
-            METAF_URL . 'admin/assets/js/field-editor.js',
+            METAFOUNDRY_URL . 'admin/assets/js/field-editor.js',
             array( 'jquery', 'jquery-ui-sortable', 'wp-editor' ),
-            filemtime( METAF_PATH . 'admin/assets/js/field-editor.js' ),
+            filemtime( METAFOUNDRY_PATH . 'admin/assets/js/field-editor.js' ),
             true
         );
         wp_enqueue_script(
             'metafoundry-conditional-logic',
-            METAF_URL . 'admin/assets/js/conditional-logic.js',
+            METAFOUNDRY_URL . 'admin/assets/js/conditional-logic.js',
             array( 'jquery' ),
-            filemtime( METAF_PATH . 'admin/assets/js/conditional-logic.js' ),
+            filemtime( METAFOUNDRY_PATH . 'admin/assets/js/conditional-logic.js' ),
             true
         );
         wp_enqueue_script(
             'metafoundry-field-validation',
-            METAF_URL . 'admin/assets/js/field-validation.js',
+            METAFOUNDRY_URL . 'admin/assets/js/field-validation.js',
             array( 'jquery', 'wp-editor', 'wp-data', 'wp-edit-post' ),
-            filemtime( METAF_PATH . 'admin/assets/js/field-validation.js' ),
+            filemtime( METAFOUNDRY_PATH . 'admin/assets/js/field-validation.js' ),
             true
         );
 
         wp_enqueue_script(
             'metafoundry-import-export',
-            METAF_URL . 'admin/assets/js/import-export.js',
+            METAFOUNDRY_URL . 'admin/assets/js/import-export.js',
             array( 'jquery' ),
-            METAF_VERSION,
+            METAFOUNDRY_VERSION,
             true
         );
     }
@@ -138,7 +138,7 @@ class MetaFoundry_Fields {
             return;
         }
 
-        $transient_key = 'mf_validation_errors_' . get_current_user_id() . '_' . $post_id;
+        $transient_key = 'metafoundry_validation_errors_' . get_current_user_id() . '_' . $post_id;
 
         $errors = get_transient( $transient_key );
 
@@ -191,7 +191,7 @@ class MetaFoundry_Fields {
         foreach ( $groups as $group ) {
 
             add_meta_box(
-                'mf_group_' . $group->ID,
+                'metafoundry_group_' . $group->ID,
                 esc_html( $group->post_title ),
                 array( $this, 'render_meta_box' ),
                 $post_type,
@@ -215,7 +215,7 @@ class MetaFoundry_Fields {
 
         $fields = get_post_meta(
             $group_id,
-            '_mf_fields',
+            '_metafoundry_fields',
             true
         );
 
@@ -225,11 +225,11 @@ class MetaFoundry_Fields {
         }
 
         wp_nonce_field(
-            'mf_save_group_' . $group_id,
-            'mf_nonce_' . $group_id
+            'metafoundry_save_group_' . $group_id,
+            'metafoundry_nonce_' . $group_id
         );
 
-        echo '<div class="mf-post-fields">';
+        echo '<div class="metafoundry-post-fields">';
 
         foreach ( $fields as $field ) {
 
@@ -241,7 +241,7 @@ class MetaFoundry_Fields {
 
             $value = get_post_meta(
                 $post->ID,
-                '_mf_field_' . $name,
+                '_metafoundry_field_' . $name,
                 true
             );
 
@@ -261,9 +261,9 @@ class MetaFoundry_Fields {
 
         $name = sanitize_key( $field['name'] );
 
-        $input_name = 'mf_fields[' . $name . ']';
+        $input_name = 'metafoundry_fields[' . $name . ']';
 
-        $input_id = 'mf_field_' . $post_id . '_' . $name;
+        $input_id = 'metafoundry_field_' . $post_id . '_' . $name;
 
         MetaFoundry_Field_Renderer::render(
             $field,
@@ -1013,7 +1013,7 @@ class MetaFoundry_Fields {
         foreach ( $groups as $group ) {
 
             $group_id = $group->ID;
-            $nonce_name = 'mf_nonce_' . $group_id;
+            $nonce_name = 'metafoundry_nonce_' . $group_id;
 
             if ( ! isset( $_POST[ $nonce_name ] ) ) {
                 continue;
@@ -1023,13 +1023,13 @@ class MetaFoundry_Fields {
                 wp_unslash( $_POST[ $nonce_name ] )
             );
 
-            if ( ! wp_verify_nonce( $nonce, 'mf_save_group_' . $group_id ) ) {
+            if ( ! wp_verify_nonce( $nonce, 'metafoundry_save_group_' . $group_id ) ) {
                 continue;
             }
 
             $fields = get_post_meta(
                 $group_id,
-                '_mf_fields',
+                '_metafoundry_fields',
                 true
             );
 
@@ -1037,9 +1037,9 @@ class MetaFoundry_Fields {
                 continue;
             }
 
-            $submitted = isset( $_POST['mf_fields'] ) && is_array( $_POST['mf_fields'] )
+            $submitted = isset( $_POST['metafoundry_fields'] ) && is_array( $_POST['metafoundry_fields'] )
                 // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each value is sanitized by MetaFoundry_Field_Sanitizer before storage.
-                ? wp_unslash( $_POST['mf_fields'] )
+                ? wp_unslash( $_POST['metafoundry_fields'] )
                 : array();
 
             // Validate the complete field group before saving any values.
@@ -1091,7 +1091,7 @@ class MetaFoundry_Fields {
 
                 $name = sanitize_key( $field['name'] );
                 $type = sanitize_key( $field['type'] );
-                $meta_key = '_mf_field_' . $name;
+                $meta_key = '_metafoundry_field_' . $name;
 
                 // Do not save fields hidden by conditional logic.
                 if ( ! $this->should_validate_field( $field, $submitted ) ) {
@@ -1144,13 +1144,13 @@ class MetaFoundry_Fields {
         }
         if ( ! empty( $all_validation_errors ) ) {
             set_transient(
-                'mf_validation_errors_' . get_current_user_id() . '_' . $post_id,
+                'metafoundry_validation_errors_' . get_current_user_id() . '_' . $post_id,
                 $all_validation_errors,
                 60
             );
         } else {
             delete_transient(
-                'mf_validation_errors_' . get_current_user_id() . '_' . $post_id
+                'metafoundry_validation_errors_' . get_current_user_id() . '_' . $post_id
             );
         }
     }

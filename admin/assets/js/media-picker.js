@@ -5,10 +5,10 @@ jQuery(function ($) {
     let mediaFrame;
     let activeField;
 
-    $(document).on('click', '.mf-select-image', function (event) {
+    $(document).on('click', '.metafoundry-select-image', function (event) {
         event.preventDefault();
 
-        activeField = $(this).closest('.mf-image-field');
+        activeField = $(this).closest('.metafoundry-image-field');
 
         if (!mediaFrame) {
 
@@ -35,14 +35,14 @@ jQuery(function ($) {
                     ? attachment.sizes.thumbnail.url
                     : attachment.url;
 
-                activeField.find('.mf-image-id').val(attachment.id);
+                activeField.find('.metafoundry-image-id').val(attachment.id);
 
-                const $preview = activeField.find('.mf-image-preview');
-                let $item = $preview.find('.mf-image-preview-item');
+                const $preview = activeField.find('.metafoundry-image-preview');
+                let $item = $preview.find('.metafoundry-image-preview-item');
 
                 if (!$item.length) {
                     $item = $('<div>', {
-                        class: 'mf-image-preview-item'
+                        class: 'metafoundry-image-preview-item'
                     });
 
                     $item.append($('<img>', {
@@ -51,7 +51,7 @@ jQuery(function ($) {
 
                     $item.append($('<button>', {
                         type: 'button',
-                        class: 'mf-remove-image',
+                        class: 'metafoundry-remove-image',
                         'aria-label': 'Remove image',
                         html: '&times;'
                     }));
@@ -72,7 +72,7 @@ jQuery(function ($) {
             const selection = mediaFrame.state().get('selection');
             selection.reset();
 
-            const imageId = activeField.find('.mf-image-id').val();
+            const imageId = activeField.find('.metafoundry-image-id').val();
 
             if (imageId) {
                 const attachment = wp.media.attachment(imageId);
@@ -85,13 +85,13 @@ jQuery(function ($) {
     });
 
     // Remove selected image.
-    $(document).on('click', '.mf-remove-image', function (event) {
+    $(document).on('click', '.metafoundry-remove-image', function (event) {
         event.preventDefault();
 
-        const field = $(this).closest('.mf-image-field');
+        const field = $(this).closest('.metafoundry-image-field');
 
-        field.find('.mf-image-id').val('');
-        field.find('.mf-image-preview').empty();
+        field.find('.metafoundry-image-id').val('');
+        field.find('.metafoundry-image-preview').empty();
     });
 
 
@@ -107,14 +107,14 @@ jQuery(function ($) {
      */
     function updateGalleryInputs($gallery) {
 
-        const $inputs = $gallery.find('.mf-gallery-inputs');
+        const $inputs = $gallery.find('.metafoundry-gallery-inputs');
         const name = $gallery.attr('data-input-name') ||
             $inputs.attr('data-input-name') ||
-            $inputs.find('.mf-gallery-id').first().attr('name');
+            $inputs.find('.metafoundry-gallery-id').first().attr('name');
 
         $inputs.empty();
 
-        $gallery.find('.mf-gallery-item').each(function () {
+        $gallery.find('.metafoundry-gallery-item').each(function () {
 
             const imageId = $(this).attr('data-image-id');
 
@@ -126,7 +126,7 @@ jQuery(function ($) {
                 type: 'hidden',
                 name: name,
                 value: imageId,
-                class: 'mf-gallery-id'
+                class: 'metafoundry-gallery-id'
             }).appendTo($inputs);
         });
     }
@@ -136,7 +136,7 @@ jQuery(function ($) {
      */
     function initializeGallerySortable($container) {
 
-        $container.find('.mf-gallery-preview').each(function () {
+        $container.find('.metafoundry-gallery-preview').each(function () {
 
             const $preview = $(this);
 
@@ -145,13 +145,13 @@ jQuery(function ($) {
             }
 
             $preview.sortable({
-                items: '> .mf-gallery-item',
-                placeholder: 'mf-gallery-placeholder',
+                items: '> .metafoundry-gallery-item',
+                placeholder: 'metafoundry-gallery-placeholder',
                 cursor: 'move',
                 tolerance: 'pointer',
 
                 update: function () {
-                    updateGalleryInputs($preview.closest('.mf-gallery-field'));
+                    updateGalleryInputs($preview.closest('.metafoundry-gallery-field'));
                 }
             });
         });
@@ -160,11 +160,11 @@ jQuery(function ($) {
     /**
      * Open WordPress native Gallery workflow.
      */
-    $(document).on('click', '.mf-select-gallery', function (event) {
+    $(document).on('click', '.metafoundry-select-gallery', function (event) {
 
         event.preventDefault();
 
-        activeGallery = $(this).closest('.mf-gallery-field');
+        activeGallery = $(this).closest('.metafoundry-gallery-field');
 
         // Create the native WordPress Gallery frame.
         galleryFrame = wp.media({
@@ -191,7 +191,7 @@ jQuery(function ($) {
 
             selection.reset();
 
-            activeGallery.find('.mf-gallery-id').each(function () {
+            activeGallery.find('.metafoundry-gallery-id').each(function () {
 
                 const imageId = parseInt($(this).val(), 10);
 
@@ -210,7 +210,7 @@ jQuery(function ($) {
         // Receive images after Insert Gallery is clicked.
         galleryFrame.on('update', function (selection) {
 
-            const $preview = activeGallery.find('.mf-gallery-preview');
+            const $preview = activeGallery.find('.metafoundry-gallery-preview');
 
             $preview.empty();
 
@@ -223,7 +223,7 @@ jQuery(function ($) {
                     : image.url;
 
                 const $item = $('<div>', {
-                    class: 'mf-gallery-item',
+                    class: 'metafoundry-gallery-item',
                     'data-image-id': image.id
                 });
 
@@ -233,13 +233,13 @@ jQuery(function ($) {
                 }).appendTo($item);
 
                 $('<span>', {
-                    class: 'mf-gallery-drag dashicons dashicons-move',
+                    class: 'metafoundry-gallery-drag dashicons dashicons-move',
                     title: 'Drag to reorder'
                 }).appendTo($item);
 
                 $('<button>', {
                     type: 'button',
-                    class: 'mf-gallery-remove',
+                    class: 'metafoundry-gallery-remove',
                     'aria-label': 'Remove image',
                     html: '&times;'
                 }).appendTo($item);
@@ -259,20 +259,20 @@ jQuery(function ($) {
     /**
      * Remove an individual gallery image.
      */
-    $(document).on('click', '.mf-gallery-remove', function (event) {
+    $(document).on('click', '.metafoundry-gallery-remove', function (event) {
 
         event.preventDefault();
 
-        const $gallery = $(this).closest('.mf-gallery-field');
+        const $gallery = $(this).closest('.metafoundry-gallery-field');
 
-        $(this).closest('.mf-gallery-item').remove();
+        $(this).closest('.metafoundry-gallery-item').remove();
 
         updateGalleryInputs($gallery);
     });
 
     // Always synchronize gallery previews before the post form is submitted.
     $(document).on('submit', '#post', function () {
-        $(this).find('.mf-gallery-field').each(function () {
+        $(this).find('.metafoundry-gallery-field').each(function () {
             updateGalleryInputs($(this));
         });
     });

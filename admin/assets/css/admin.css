@@ -1,22 +1,22 @@
-.mf-wrap {
+.metafoundry-wrap {
     max-width: 1180px;
 }
 
-.mf-intro {
+.metafoundry-intro {
     color: #50575e;
     font-size: 14px;
     margin: 10px 0 22px;
 }
 
-.mf-dashboard-grid {
+.metafoundry-dashboard-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 18px;
     margin-top: 22px;
 }
 
-.mf-panel,
-.mf-empty-state {
+.metafoundry-panel,
+.metafoundry-empty-state {
     background: #fff;
     border: 1px solid #dcdcde;
     border-radius: 8px;
@@ -24,25 +24,25 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
 }
 
-.mf-panel h2,
-.mf-empty-state h2 {
+.metafoundry-panel h2,
+.metafoundry-empty-state h2 {
     margin-top: 0;
 }
 
-.mf-empty-state {
+.metafoundry-empty-state {
     margin-top: 24px;
     text-align: center;
     padding: 48px 20px;
 }
 
-.mf-editor-header {
+.metafoundry-editor-header {
     display: flex;
     align-items: center;
     gap: 14px;
     margin: 18px 0;
 }
 
-.mf-title-input {
+.metafoundry-title-input {
     flex: 1;
     min-width: 200px;
     max-width: 700px;
@@ -51,11 +51,11 @@
     line-height: 1.4;
 }
 
-.mf-fields-panel {
+.metafoundry-fields-panel {
     padding: 0;
 }
 
-.mf-panel-heading {
+.metafoundry-panel-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -64,31 +64,31 @@
     border-bottom: 1px solid #dcdcde;
 }
 
-.mf-panel-heading h2 {
+.metafoundry-panel-heading h2 {
     margin: 0 0 5px;
 }
 
-.mf-panel-heading p {
+.metafoundry-panel-heading p {
     margin: 0;
     color: #646970;
 }
 
-#mf-fields-list {
+#metafoundry-fields-list {
     padding: 18px;
 }
 
-.mf-field-row {
+.metafoundry-field-row {
     background: #fff;
     border: 1px solid #c3c4c7;
     border-radius: 6px;
     margin-bottom: 14px;
 }
 
-.mf-field-row:last-child {
+.metafoundry-field-row:last-child {
     margin-bottom: 0;
 }
 
-.mf-field-row-top {
+.metafoundry-field-row-top {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -97,18 +97,18 @@
     border-bottom: 1px solid #dcdcde;
 }
 
-.mf-drag-handle {
+.metafoundry-drag-handle {
     color: #646970;
     cursor: move;
     display: inline-flex;
     align-items: center;
 }
 
-.mf-field-row-title {
+.metafoundry-field-row-title {
     flex: 1;
 }
 
-.mf-toggle-field {
+.metafoundry-toggle-field {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -118,62 +118,62 @@
     color: #2271b1;
 }
 
-.mf-toggle-field:hover,
-.mf-toggle-field:focus {
+.metafoundry-toggle-field:hover,
+.metafoundry-toggle-field:focus {
     color: #135e96;
 }
 
-.mf-toggle-field .dashicons {
+.metafoundry-toggle-field .dashicons {
     font-size: 18px;
     width: 18px;
     height: 18px;
 }
 
-.mf-field-row.is-collapsed > .mf-field-row-top {
+.metafoundry-field-row.is-collapsed > .metafoundry-field-row-top {
     border-bottom: 0;
 }
 
-.mf-field-row-content {
+.metafoundry-field-row-content {
     padding: 8px 16px 14px;
 }
 
-.mf-field-grid {
+.metafoundry-field-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 18px;
 }
 
-.mf-field-grid p {
+.metafoundry-field-grid p {
     margin: 10px 0;
 }
 
-.mf-field-grid label {
+.metafoundry-field-grid label {
     display: block;
     font-weight: 600;
     margin-bottom: 6px;
 }
 
-.mf-field-grid .mf-full-width {
+.metafoundry-field-grid .metafoundry-full-width {
     grid-column: 1 / -1;
 }
 
-.mf-field-grid .mf-required-control {
+.metafoundry-field-grid .metafoundry-required-control {
     display: flex;
     align-items: flex-end;
     padding-bottom: 8px;
 }
 
-.mf-field-grid .mf-required-control label {
+.metafoundry-field-grid .metafoundry-required-control label {
     font-weight: 400;
 }
 
-.mf-no-fields {
+.metafoundry-no-fields {
     color: #646970;
     padding: 10px 22px 22px;
     margin: 0;
 }
 
-.mf-sort-placeholder {
+.metafoundry-sort-placeholder {
     height: 58px;
     border: 2px dashed #8c8f94;
     border-radius: 6px;
@@ -181,36 +181,36 @@
     background: #f6f7f7;
 }
 
-.mf-editor-footer {
+.metafoundry-editor-footer {
     display: flex;
     justify-content: space-between;
     margin-top: 18px;
 }
 
-.mf-inline-form {
+.metafoundry-inline-form {
     display: inline;
 }
 
-.mf-row-actions {
+.metafoundry-row-actions {
     white-space: nowrap;
 }
 
 @media (max-width: 782px) {
-    .mf-editor-header,
-    .mf-panel-heading {
+    .metafoundry-editor-header,
+    .metafoundry-panel-heading {
         align-items: stretch;
         flex-direction: column;
     }
 
-    .mf-title-input {
+    .metafoundry-title-input {
         max-width: none;
     }
 
-    .mf-field-grid {
+    .metafoundry-field-grid {
         grid-template-columns: 1fr;
     }
 
-    .mf-field-grid .mf-full-width {
+    .metafoundry-field-grid .metafoundry-full-width {
         grid-column: auto;
     }
 }
@@ -218,11 +218,11 @@
 
 /* MetaFoundry Location Rules */
 
-.mf-location-panel {
+.metafoundry-location-panel {
     margin-bottom: 20px;
 }
 
-.mf-location-group {
+.metafoundry-location-group {
     background: #f8f9fa;
     border: 1px solid #dcdcde;
     border-radius: 6px;
@@ -230,7 +230,7 @@
     margin: 16px 0;
 }
 
-.mf-location-group-header {
+.metafoundry-location-group-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -239,13 +239,13 @@
     flex-wrap: wrap;
 }
 
-.mf-location-group-header label {
+.metafoundry-location-group-header label {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.mf-location-rule {
+.metafoundry-location-rule {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -257,64 +257,64 @@
     margin-bottom: 10px;
 }
 
-.mf-location-rule select,
-.mf-location-rule input {
+.metafoundry-location-rule select,
+.metafoundry-location-rule input {
     min-width: 150px;
     max-width: 100%;
 }
 
-.mf-location-rule [hidden],
-.mf-location-taxonomy-fields[hidden] {
+.metafoundry-location-rule [hidden],
+.metafoundry-location-taxonomy-fields[hidden] {
     display: none !important;
 }
 
-.mf-location-taxonomy-fields {
+.metafoundry-location-taxonomy-fields {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
 }
 
-.mf-location-taxonomy-fields select,
-.mf-location-taxonomy-fields input {
+.metafoundry-location-taxonomy-fields select,
+.metafoundry-location-taxonomy-fields input {
     min-width: 150px;
 }
 
-.mf-location-group > .button {
+.metafoundry-location-group > .button {
     margin-top: 8px;
 }
 
-#mf-add-location-group {
+#metafoundry-add-location-group {
     margin-top: 8px;
 }
 
 @media (max-width: 782px) {
-    .mf-location-rule {
+    .metafoundry-location-rule {
         align-items: stretch;
         flex-direction: column;
     }
 
-    .mf-location-rule select,
-    .mf-location-rule input {
+    .metafoundry-location-rule select,
+    .metafoundry-location-rule input {
         width: 100%;
     }
 
-    .mf-location-group-header {
+    .metafoundry-location-group-header {
         align-items: flex-start;
         flex-direction: column;
     }
 }
-.mf-image-preview {
+.metafoundry-image-preview {
     margin-bottom: 10px;
 }
 
-.mf-image-preview-item {
+.metafoundry-image-preview-item {
     position: relative;
     display: inline-block;
     width: 150px;
 }
 
-.mf-image-preview-item img {
+.metafoundry-image-preview-item img {
     display: block;
     width: 150px;
     height: 150px;
@@ -323,7 +323,7 @@
     border-radius: 4px;
 }
 
-.mf-remove-image {
+.metafoundry-remove-image {
     position: absolute;
     top: -8px;
     right: -8px;
@@ -339,14 +339,14 @@
     cursor: pointer;
 }
 
-.mf-remove-image:hover {
+.metafoundry-remove-image:hover {
     background: #b32d2e;
 }
 
 
 /* MetaFoundry nested repeater field builder */
 
-.mf-sub-fields-wrap {
+.metafoundry-sub-fields-wrap {
     margin-top: 20px;
     padding: 18px;
     background: #f6f7f7;
@@ -354,7 +354,7 @@
     border-radius: 5px;
 }
 
-.mf-sub-fields-heading {
+.metafoundry-sub-fields-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -362,28 +362,28 @@
     margin-bottom: 15px;
 }
 
-.mf-sub-fields-heading strong {
+.metafoundry-sub-fields-heading strong {
     font-size: 14px;
 }
 
-.mf-sub-fields-list {
+.metafoundry-sub-fields-list {
     min-height: 10px;
 }
 
-.mf-sub-fields-list > .mf-field-row {
+.metafoundry-sub-fields-list > .metafoundry-field-row {
     margin-bottom: 12px;
     background: #fff;
 }
 
-.mf-sub-fields-list .mf-sub-fields-wrap {
+.metafoundry-sub-fields-list .metafoundry-sub-fields-wrap {
     background: #f0f0f1;
 }
 
-.mf-empty-subfields {
+.metafoundry-empty-subfields {
     margin: 10px 0 0;
 }
 
-.mf-flexible-layouts-wrap {
+.metafoundry-flexible-layouts-wrap {
     margin-top: 20px;
     padding: 18px;
     background: #f6f7f7;
@@ -391,7 +391,7 @@
     border-radius: 5px;
 }
 
-.mf-flexible-layout {
+.metafoundry-flexible-layout {
     margin-bottom: 14px;
     padding: 14px;
     background: #fff;
@@ -399,12 +399,12 @@
     border-radius: 5px;
 }
 
-.mf-flexible-layout:last-child {
+.metafoundry-flexible-layout:last-child {
     margin-bottom: 0;
 }
 
-.mf-flexible-layout-header,
-.mf-flexible-row-header {
+.metafoundry-flexible-layout-header,
+.metafoundry-flexible-row-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -412,18 +412,18 @@
     margin-bottom: 12px;
 }
 
-.mf-flexible-layout-title {
+.metafoundry-flexible-layout-title {
     flex: 1;
 }
 
-.mf-flexible-content {
+.metafoundry-flexible-content {
     margin-top: 18px;
     padding: 18px;
     border: 1px solid #dcdcde;
     background: #f6f7f7;
 }
 
-.mf-flexible-row {
+.metafoundry-flexible-row {
     margin-bottom: 14px;
     padding: 14px;
     background: #fff;
@@ -431,11 +431,11 @@
     border-radius: 5px;
 }
 
-.mf-flexible-row:last-child {
+.metafoundry-flexible-row:last-child {
     margin-bottom: 0;
 }
 
-.mf-sort-placeholder {
+.metafoundry-sort-placeholder {
     height: 55px;
     margin-bottom: 12px;
     border: 2px dashed #8c8f94;
@@ -446,7 +446,7 @@
    MetaFoundry Repeater Editor
 ========================================= */
 
-.mf-repeater {
+.metafoundry-repeater {
     margin: 18px 0;
     padding: 16px;
     border: 1px solid #dcdcde;
@@ -454,25 +454,25 @@
     background: #f8f9fa;
 }
 
-.mf-repeater-heading {
+.metafoundry-repeater-heading {
     margin-bottom: 15px;
     font-size: 14px;
 }
 
-.mf-repeater-rows {
+.metafoundry-repeater-rows {
     display: flex;
     flex-direction: column;
     gap: 14px;
 }
 
-.mf-repeater-row {
+.metafoundry-repeater-row {
     padding: 15px;
     border: 1px solid #dcdcde;
     border-radius: 6px;
     background: #fff;
 }
 
-.mf-repeater-row-header {
+.metafoundry-repeater-row-header {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -481,62 +481,62 @@
     border-bottom: 1px solid #eee;
 }
 
-.mf-repeater-drag {
+.metafoundry-repeater-drag {
     cursor: move;
     color: #787c82;
 }
 
-.mf-repeater-row-header strong {
+.metafoundry-repeater-row-header strong {
     flex: 1;
 }
 
-.mf-repeater-row-fields {
+.metafoundry-repeater-row-fields {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-.mf-add-repeater-row {
+.metafoundry-add-repeater-row {
     margin-top: 14px !important;
 }
 
-.mf-repeater-sort-placeholder {
+.metafoundry-repeater-sort-placeholder {
     min-height: 70px;
     border: 2px dashed #8c8f94;
     border-radius: 6px;
     background: #f0f0f1;
 }
 
-.mf-repeater .mf-repeater {
+.metafoundry-repeater .metafoundry-repeater {
     margin: 15px 0;
     background: #f5f6f7;
 }
 
-.mf-repeater .mf-repeater .mf-repeater-row {
+.metafoundry-repeater .metafoundry-repeater .metafoundry-repeater-row {
     background: #fff;
 }
-.mf-image-settings {
+.metafoundry-image-settings {
     grid-column: 1 / -1;
 }
 
-.mf-image-settings select {
+.metafoundry-image-settings select {
     max-width: 100%;
 }
 
 /* MetaFoundry Gallery Field */
 
-.mf-gallery-field {
+.metafoundry-gallery-field {
     margin-top: 10px;
 }
 
-.mf-gallery-preview {
+.metafoundry-gallery-preview {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(110px, 130px));
     gap: 12px;
     margin-bottom: 12px;
 }
 
-.mf-gallery-item {
+.metafoundry-gallery-item {
     position: relative;
     width: 130px;
     height: 110px;
@@ -547,14 +547,14 @@
     cursor: move;
 }
 
-.mf-gallery-item img {
+.metafoundry-gallery-item img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-.mf-gallery-drag {
+.metafoundry-gallery-drag {
     position: absolute;
     left: 5px;
     top: 5px;
@@ -564,7 +564,7 @@
     cursor: move;
 }
 
-.mf-gallery-remove {
+.metafoundry-gallery-remove {
     position: absolute;
     right: 5px;
     top: 5px;
@@ -579,7 +579,7 @@
     cursor: pointer;
 }
 
-.mf-gallery-placeholder {
+.metafoundry-gallery-placeholder {
     border: 2px dashed #2271b1;
     background: #f0f6fc;
     height: 110px;
@@ -588,7 +588,7 @@
 
 /* MetaFoundry Group Field */
 
-.mf-group-field {
+.metafoundry-group-field {
     border: 1px solid #dcdcde;
     border-radius: 6px;
     padding: 18px;
@@ -596,42 +596,42 @@
     background: #fff;
 }
 
-.mf-group-heading {
+.metafoundry-group-heading {
     font-size: 14px;
     margin-bottom: 18px;
     padding-bottom: 12px;
     border-bottom: 1px solid #eee;
 }
 
-.mf-group-fields {
+.metafoundry-group-fields {
     padding-left: 12px;
 }
 /* MetaFoundry Field Validation */
 
-.mf-editor-field.mf-field-invalid {
+.metafoundry-editor-field.metafoundry-field-invalid {
     position: relative;
 }
 
-.mf-editor-field.mf-field-invalid input:not([type="checkbox"]):not([type="radio"]),
-.mf-editor-field.mf-field-invalid textarea,
-.mf-editor-field.mf-field-invalid select {
+.metafoundry-editor-field.metafoundry-field-invalid input:not([type="checkbox"]):not([type="radio"]),
+.metafoundry-editor-field.metafoundry-field-invalid textarea,
+.metafoundry-editor-field.metafoundry-field-invalid select {
     border-color: #d63638 !important;
     box-shadow: 0 0 0 1px #d63638 !important;
 }
 
-.mf-editor-field.mf-field-invalid .wp-editor-container {
+.metafoundry-editor-field.metafoundry-field-invalid .wp-editor-container {
     border: 1px solid #d63638 !important;
 }
 
-.mf-validation-error {
+.metafoundry-validation-error {
     color: #d63638;
     font-size: 12px;
     margin-top: 6px;
     line-height: 1.5;
 }
 
-.mf-editor-field.mf-field-invalid input[type="checkbox"],
-.mf-editor-field.mf-field-invalid input[type="radio"] {
+.metafoundry-editor-field.metafoundry-field-invalid input[type="checkbox"],
+.metafoundry-editor-field.metafoundry-field-invalid input[type="radio"] {
     outline: 1px solid #d63638;
     outline-offset: 2px;
 }
