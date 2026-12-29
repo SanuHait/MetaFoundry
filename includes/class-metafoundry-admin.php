@@ -386,70 +386,108 @@ class MetaFoundry_Admin {
                 wp_die( 'The import file contains invalid field definitions.' );
             }
             
-            $clean_location_rules = array();
+            $clean_location_rules = array(
+                'groups' => array(),
+            );
 
             if ( isset( $group['location_rules'] ) ) {
 
-                if ( ! is_array( $group['location_rules'] ) ) {
+                if (
+                    ! is_array( $group['location_rules'] ) ||
+                    ! isset( $group['location_rules']['groups'] ) ||
+                    ! is_array( $group['location_rules']['groups'] )
+                ) {
                     wp_die( 'The import file contains invalid location rules.' );
                 }
 
-                $clean_location_rules = $group['location_rules'];
+                foreach ( $group['location_rules']['groups'] as $rule_group ) {
 
-                if ( ! empty( $clean_location_rules ) ) {
-
-                    if ( ! isset( $clean_location_rules['groups'] ) ||
-                        ! is_array( $clean_location_rules['groups'] )
+                    if (
+                        ! is_array( $rule_group ) ||
+                        ! isset( $rule_group['relation'], $rule_group['rules'] ) ||
+                        ! is_string( $rule_group['relation'] ) ||
+                        ! is_array( $rule_group['rules'] )
                     ) {
                         wp_die( 'The import file contains invalid location rules.' );
                     }
 
-                    foreach ( $clean_location_rules['groups'] as $group_index => $rule_group ) {
+                    $relation = strtoupper(
+                        sanitize_text_field( $rule_group['relation'] )
+                    );
 
-                        if ( ! is_array( $rule_group ) ) {
+                    if ( ! in_array( $relation, array( 'AND', 'OR' ), true ) ) {
+                        wp_die( 'The import file contains invalid location rules.' );
+                    }
+
+                    $clean_group = array(
+                        'relation' => $relation,
+                        'rules'    => array(),
+                    );
+
+                    foreach ( $rule_group['rules'] as $rule ) {
+
+                        if (
+                            ! is_array( $rule ) ||
+                            ! isset( $rule['param'], $rule['operator'], $rule['value'] ) ||
+                            ! is_string( $rule['param'] ) ||
+                            ! is_string( $rule['operator'] ) ||
+                            ! is_scalar( $rule['value'] )
+                        ) {
                             wp_die( 'The import file contains invalid location rules.' );
                         }
 
-                        $clean_location_rules['groups'][ $group_index ]['relation'] =
-                            isset( $rule_group['relation'] ) &&
-                            is_string( $rule_group['relation'] )
-                                ? strtoupper( sanitize_text_field( $rule_group['relation'] ) )
-                                : '';
+                        $param    = sanitize_key( $rule['param'] );
+                        $operator = sanitize_text_field( $rule['operator'] );
+                        $value    = sanitize_text_field( (string) $rule['value'] );
 
-                        if ( ! isset( $rule_group['rules'] ) || ! is_array( $rule_group['rules'] ) ) {
+                        if (
+                            '' === $value ||
+                            ! in_array(
+                                $param,
+                                array( 'post_type', 'post_id', 'page_template', 'taxonomy_term' ),
+                                true
+                            ) ||
+                            ! in_array( $operator, array( '==', '!=' ), true )
+                        ) {
                             wp_die( 'The import file contains invalid location rules.' );
                         }
 
-                        foreach ( $rule_group['rules'] as $rule_index => $rule ) {
+                        $clean_rule = array(
+                            'param'    => $param,
+                            'operator' => $operator,
+                            'value'    => $value,
+                        );
 
-                            if ( ! is_array( $rule ) ) {
+                        if ( 'taxonomy_term' === $param ) {
+
+                            if (
+                                ! isset( $rule['taxonomy'] ) ||
+                                ! is_string( $rule['taxonomy'] )
+                            ) {
                                 wp_die( 'The import file contains invalid location rules.' );
                             }
 
-                            $clean_location_rules['groups'][ $group_index ]['rules'][ $rule_index ] = array(
-                                'param'    => isset( $rule['param'] ) && is_string( $rule['param'] )
-                                    ? sanitize_key( $rule['param'] )
-                                    : '',
-                                'operator' => isset( $rule['operator'] ) && is_string( $rule['operator'] )
-                                    ? sanitize_text_field( $rule['operator'] )
-                                    : '',
-                                'value'    => isset( $rule['value'] ) && is_scalar( $rule['value'] )
-                                    ? sanitize_text_field( (string) $rule['value'] )
-                                    : '',
-                            );
+                            $taxonomy = sanitize_key( $rule['taxonomy'] );
 
-                            if ( isset( $rule['taxonomy'] ) ) {
-                                $clean_location_rules['groups'][ $group_index ]['rules'][ $rule_index ]['taxonomy'] =
-                                    is_string( $rule['taxonomy'] )
-                                        ? sanitize_key( $rule['taxonomy'] )
-                                        : '';
+                            if ( '' === $taxonomy ) {
+                                wp_die( 'The import file contains invalid location rules.' );
                             }
+
+                            $clean_rule['taxonomy'] = $taxonomy;
                         }
+
+                        $clean_group['rules'][] = $clean_rule;
                     }
 
-                    if ( ! $this->has_valid_location_rule_structure( $clean_location_rules ) ) {
+                    if ( empty( $clean_group['rules'] ) ) {
                         wp_die( 'The import file contains invalid location rules.' );
                     }
+
+                    $clean_location_rules['groups'][] = $clean_group;
+                }
+
+                if ( ! $this->has_valid_location_rule_structure( $clean_location_rules ) ) {
+                    wp_die( 'The import file contains invalid location rules.' );
                 }
             }
 
@@ -703,16 +741,38 @@ class MetaFoundry_Admin {
 
         $data = get_transient( $transient_key );
 
-        if ( false === $data || empty( $data['groups'] ) ) {
+        if (
+            false === $data ||
+            ! is_array( $data ) ||
+            ! isset( $data['groups'] ) ||
+            ! is_array( $data['groups'] ) ||
+            empty( $data['groups'] )
+        ) {
             wp_die( 'Import preview expired. Please upload the file again.' );
         }
 
-        $selected_indexes = isset( $_POST['group_indexes'] )
-            ? array_map(
-                'absint',
-                (array) wp_unslash( $_POST['group_indexes'] )
-            )
-            : array();
+        $selected_indexes = array();
+
+        if ( isset( $_POST['group_indexes'] ) ) {
+
+            $raw_indexes = wp_unslash( $_POST['group_indexes'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Type and digit validation are applied immediately below before conversion with absint().
+
+            if ( ! is_array( $raw_indexes ) ) {
+                wp_die( 'Invalid field group selection.' );
+            }
+
+            foreach ( $raw_indexes as $raw_index ) {
+
+                if (
+                    ! is_scalar( $raw_index ) ||
+                    ! ctype_digit( (string) $raw_index )
+                ) {
+                    wp_die( 'Invalid field group selection.' );
+                }
+
+                $selected_indexes[] = absint( $raw_index );
+            }
+        }
 
         $selected_indexes = array_unique( $selected_indexes );
 
@@ -802,8 +862,8 @@ class MetaFoundry_Admin {
                     ? $group['status']
                     : 'draft';
 
-            // Preserve only structurally valid location rules. This prevents
-            // malformed imported arrays from reaching the rule evaluator.
+            // Preserve only validated location rules. This prevents malformed
+            // imported arrays from reaching the rule evaluator.
             $location_rules = isset( $group['location_rules'] ) &&
                 is_array( $group['location_rules'] )
                     ? $group['location_rules']
@@ -1936,7 +1996,7 @@ class MetaFoundry_Admin {
     }
  
     /**
-     * Check the shape of imported location rules before storing them.
+     * Validate location rules before storing or evaluating them.
      *
      * @param mixed $location_rules Imported location rules.
      * @return bool
@@ -1952,7 +2012,6 @@ class MetaFoundry_Admin {
         }
 
         if (
-            ! is_array( $location_rules ) ||
             ! isset( $location_rules['groups'] ) ||
             ! is_array( $location_rules['groups'] )
         ) {
@@ -1972,6 +2031,7 @@ class MetaFoundry_Admin {
             if (
                 ! is_array( $rule_group ) ||
                 ! isset( $rule_group['relation'] ) ||
+                ! is_string( $rule_group['relation'] ) ||
                 ! in_array( $rule_group['relation'], array( 'AND', 'OR' ), true ) ||
                 ! isset( $rule_group['rules'] ) ||
                 ! is_array( $rule_group['rules'] ) ||
@@ -2120,11 +2180,13 @@ class MetaFoundry_Admin {
 
             // Prepare field definition.
             $clean_field = array(
-                'id' => ! empty( $raw_field['id'] )
-                    ? sanitize_key( $raw_field['id'] )
-                    : 'metafoundry_' . strtolower(
-                        wp_generate_password( 8, false, false )
-                    ),
+                'id' => isset( $raw_field['id'] ) &&
+                    is_scalar( $raw_field['id'] ) &&
+                    '' !== (string) $raw_field['id']
+                        ? sanitize_key( (string) $raw_field['id'] )
+                        : 'metafoundry_' . strtolower(
+                            wp_generate_password( 8, false, false )
+                        ),
 
                 'label'        => $label,
                 'name'         => $name,
@@ -2135,6 +2197,7 @@ class MetaFoundry_Admin {
                     : '',
 
                 'required' => isset( $raw_field['required'] )
+                    && is_scalar( $raw_field['required'] )
                     && '1' === (string) $raw_field['required']
                     ? 1
                     : 0,
@@ -2144,6 +2207,7 @@ class MetaFoundry_Admin {
                     : '',
 
                 'preview_size' => isset( $raw_field['preview_size'] ) &&
+                    is_string( $raw_field['preview_size'] ) &&
                     in_array(
                         $raw_field['preview_size'],
                         array( 'thumbnail', 'medium', 'large' ),
@@ -2154,6 +2218,7 @@ class MetaFoundry_Admin {
                 'return_format' => (
                     in_array( $type, array( 'image', 'gallery' ), true ) &&
                     isset( $raw_field['return_format'] ) &&
+                    is_string( $raw_field['return_format'] ) &&
                     in_array(
                         $raw_field['return_format'],
                         array( 'id', 'url', 'array' ),
@@ -2172,22 +2237,26 @@ class MetaFoundry_Admin {
                     ? $raw_field['validation']
                     : array();
 
-            $min_length = isset( $raw_validation['min_length'] )
-                && '' !== $raw_validation['min_length']
+            $min_length = isset( $raw_validation['min_length'] ) &&
+                is_scalar( $raw_validation['min_length'] ) &&
+                is_numeric( $raw_validation['min_length'] )
                     ? absint( $raw_validation['min_length'] )
                     : '';
 
-            $max_length = isset( $raw_validation['max_length'] )
-                && '' !== $raw_validation['max_length']
+            $max_length = isset( $raw_validation['max_length'] ) &&
+                is_scalar( $raw_validation['max_length'] ) &&
+                is_numeric( $raw_validation['max_length'] )
                     ? absint( $raw_validation['max_length'] )
                     : '';
 
             $min_value = isset( $raw_validation['min_value'] )
+                && is_scalar( $raw_validation['min_value'] )
                 && is_numeric( $raw_validation['min_value'] )
                     ? (string) $raw_validation['min_value']
                     : '';
 
             $max_value = isset( $raw_validation['max_value'] )
+                && is_scalar( $raw_validation['max_value'] )
                 && is_numeric( $raw_validation['max_value'] )
                     ? (string) $raw_validation['max_value']
                     : '';
@@ -2197,8 +2266,16 @@ class MetaFoundry_Admin {
                 'max_length'       => $max_length,
                 'min_value'        => $min_value,
                 'max_value'        => $max_value,
-                'email_validation' => ! empty( $raw_validation['email_validation'] ) ? 1 : 0,
-                'url_validation'   => ! empty( $raw_validation['url_validation'] ) ? 1 : 0,
+                'email_validation' => isset( $raw_validation['email_validation'] ) &&
+                    is_scalar( $raw_validation['email_validation'] ) &&
+                    '1' === (string) $raw_validation['email_validation']
+                        ? 1
+                        : 0,
+                'url_validation' => isset( $raw_validation['url_validation'] ) &&
+                    is_scalar( $raw_validation['url_validation'] ) &&
+                    '1' === (string) $raw_validation['url_validation']
+                        ? 1
+                        : 0,
                 'error_message'    => isset( $raw_validation['error_message'] ) && is_scalar( $raw_validation['error_message'] )
                     ? sanitize_text_field( $raw_validation['error_message'] )
                     : '',
@@ -2379,6 +2456,31 @@ class MetaFoundry_Admin {
         $raw_fields  = array_values( $raw_fields );
         $clean_fields = array_values( $clean_fields );
 
+        $available_field_names = array();
+
+        foreach ( $raw_fields as $raw_field ) {
+
+            if (
+                ! is_array( $raw_field ) ||
+                ! isset( $raw_field['name'] ) ||
+                ! is_scalar( $raw_field['name'] )
+            ) {
+                return false;
+            }
+
+            $field_name = sanitize_key( $raw_field['name'] );
+
+            // Reject empty or duplicate field names.
+            if (
+                '' === $field_name ||
+                isset( $available_field_names[ $field_name ] )
+            ) {
+                return false;
+            }
+
+            $available_field_names[ $field_name ] = true;
+        }
+
         foreach ( $raw_fields as $index => $raw_field ) {
 
             $field = $clean_fields[ $index ];
@@ -2436,6 +2538,38 @@ class MetaFoundry_Admin {
 
                 $raw_layouts  = array_values( $raw_layouts );
                 $clean_layouts = array_values( $clean_layouts );
+
+                // Reject empty or duplicate Flexible Content layout names.
+                $available_layout_names = array();
+
+                foreach ( $raw_layouts as $raw_layout ) {
+
+                    if (
+                        ! is_array( $raw_layout ) ||
+                        ! isset( $raw_layout['label'], $raw_layout['name'] ) ||
+                        ! is_scalar( $raw_layout['label'] ) ||
+                        ! is_scalar( $raw_layout['name'] )
+                    ) {
+                        return false;
+                    }
+
+                    $layout_name = sanitize_key( $raw_layout['name'] );
+                    if ( '' === $layout_name ) {
+                        $layout_label = sanitize_text_field( $raw_layout['label'] );
+                        $layout_name  = sanitize_key(
+                            str_replace( ' ', '_', strtolower( $layout_label ) )
+                        );
+                    }
+
+                    if (
+                        '' === $layout_name ||
+                        isset( $available_layout_names[ $layout_name ] )
+                    ) {
+                        return false;
+                    }
+
+                    $available_layout_names[ $layout_name ] = true;
+                }
 
                 foreach ( $raw_layouts as $layout_index => $raw_layout ) {
 
@@ -2498,6 +2632,15 @@ class MetaFoundry_Admin {
                     ) {
                         return false;
                     }
+                    $controller_name = sanitize_key( $rule['field'] );
+                    $current_field_name = sanitize_key( $raw_field['name'] );
+
+                    if (
+                        ! isset( $available_field_names[ $controller_name ] ) ||
+                        $controller_name === $current_field_name
+                    ) {
+                        return false;
+                    }
                     $value_required_operators = array(
                         'matches_pattern',
                         'contains',
@@ -2539,13 +2682,15 @@ class MetaFoundry_Admin {
 
         check_admin_referer( 'metafoundry_save_field_group' );
 
-        $group_id = isset( $_POST['group_id'] )
-            ? absint( $_POST['group_id'] )
-            : 0;
+        $group_id = isset( $_POST['group_id'] ) &&
+            is_scalar( $_POST['group_id'] )
+                ? absint( wp_unslash( $_POST['group_id'] ) )
+                : 0;
 
-        $title = isset( $_POST['group_title'] )
-            ? sanitize_text_field( wp_unslash( $_POST['group_title'] ) )
-            : '';
+        $title = isset( $_POST['group_title'] ) &&
+            is_string( $_POST['group_title'] )
+                ? sanitize_text_field( wp_unslash( $_POST['group_title'] ) )
+                : '';
 
         if ( empty( $title ) ) {
             wp_die( 'Please enter a field group title.' );
@@ -2577,42 +2722,23 @@ class MetaFoundry_Admin {
 
             $post_data['ID'] = $group_id;
         }
-
-        $saved_id = wp_insert_post( $post_data, true );
-
-        if ( is_wp_error( $saved_id ) ) {
-            wp_die( esc_html( $saved_id->get_error_message() ) );
-        }
-
-        // Verify that WordPress saved the field group.
-        $saved_group = get_post( $saved_id );
-
-        if (
-            ! $saved_group ||
-            'metafoundry_group' !== $saved_group->post_type
-        ) {
-            wp_die(
-                'Field group could not be retrieved after saving. Group ID: ' .
-                absint( $saved_id )
-            );
-        }
-
-        // Collect submitted fields.
+        // Collect and validate submitted field definitions.
         $raw_fields = isset( $_POST['fields'] )
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized recursively by sanitize_field_definitions() immediately below.
-            ? wp_unslash( $_POST['fields'] )
-            : array();
+            && is_array( $_POST['fields'] )
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized recursively below.
+                ? wp_unslash( $_POST['fields'] )
+                : array();
 
-        // Sanitize fields recursively, including nested repeater subfields.
         $clean_fields = $this->sanitize_field_definitions( $raw_fields );
 
-        // Save the configured fields for this field group.
-        update_post_meta(
-            $saved_id,
-            '_metafoundry_fields',
-            $clean_fields
-        );
-
+        if (
+            ! $this->has_valid_import_field_definitions(
+                $raw_fields,
+                $clean_fields
+            )
+        ) {
+            wp_die( 'Invalid field definitions. Please review your field configuration.' );
+        }
         /**
          * Save advanced location rules.
          */
@@ -2626,6 +2752,9 @@ class MetaFoundry_Admin {
         $clean_location_rules = array(
             'groups' => array(),
         );
+        if ( ! $this->has_valid_location_rule_structure( $raw_location_rules ) ) {
+            wp_die( 'Invalid location rules. Please review your location configuration.' );
+        }
 
         $allowed_params = array(
             'post_type',
@@ -2647,15 +2776,17 @@ class MetaFoundry_Admin {
             foreach ( $raw_location_rules['groups'] as $raw_group ) {
 
                 if ( ! is_array( $raw_group ) ) {
-                    continue;
+                    // continue;
+                    wp_die('Invalid post type location rule');
                 }
 
-                $relation = isset( $raw_group['relation'] )
-                    ? strtoupper( sanitize_text_field( $raw_group['relation'] ) )
-                    : 'AND';
+                $relation = isset( $raw_group['relation'] ) &&
+                    is_string( $raw_group['relation'] )
+                        ? strtoupper( sanitize_text_field( $raw_group['relation'] ) )
+                        : 'AND';
 
                 if ( ! in_array( $relation, array( 'AND', 'OR' ), true ) ) {
-                    $relation = 'AND';
+                    wp_die( 'Invalid location rule relation.' );
                 }
 
                 $clean_group = array(
@@ -2664,33 +2795,39 @@ class MetaFoundry_Admin {
                 );
 
                 if ( empty( $raw_group['rules'] ) || ! is_array( $raw_group['rules'] ) ) {
-                    continue;
+                    // continue;
+                    wp_die('Invalid post type location rule');
                 }
 
                 foreach ( $raw_group['rules'] as $raw_rule ) {
 
                     if ( ! is_array( $raw_rule ) ) {
-                        continue;
+                        // continue;
+                        wp_die( 'Invalid location rule.' );
                     }
 
-                    $param = isset( $raw_rule['param'] )
-                        ? sanitize_key( $raw_rule['param'] )
-                        : '';
+                    $param = isset( $raw_rule['param'] ) &&
+                        is_string( $raw_rule['param'] )
+                            ? sanitize_key( $raw_rule['param'] )
+                            : '';
 
-                    $operator = isset( $raw_rule['operator'] )
-                        ? sanitize_text_field( $raw_rule['operator'] )
-                        : '==';
+                    $operator = isset( $raw_rule['operator'] ) &&
+                        is_string( $raw_rule['operator'] )
+                            ? sanitize_text_field( $raw_rule['operator'] )
+                            : '==';
 
-                    $value = isset( $raw_rule['value'] )
-                        ? sanitize_text_field( $raw_rule['value'] )
-                        : '';
+                    $value = isset( $raw_rule['value'] ) &&
+                        is_scalar( $raw_rule['value'] )
+                            ? sanitize_text_field( (string) $raw_rule['value'] )
+                            : '';
 
                     if (
                         ! in_array( $param, $allowed_params, true ) ||
                         ! in_array( $operator, $allowed_operators, true ) ||
                         '' === $value
                     ) {
-                        continue;
+                        // continue;
+                        wp_die('Invalid post type in location rule');
                     }
 
                     $clean_rule = array(
@@ -2702,7 +2839,8 @@ class MetaFoundry_Admin {
                     if ( 'post_type' === $param ) {
 
                         if ( ! post_type_exists( $value ) ) {
-                            continue;
+                            // continue;
+                            wp_die( 'Invalid post type in location rule.' );
                         }
 
                     } elseif ( 'post_id' === $param ) {
@@ -2710,7 +2848,8 @@ class MetaFoundry_Admin {
                         $value = absint( $value );
 
                         if ( ! $value || ! get_post( $value ) ) {
-                            continue;
+                            // continue;
+                            wp_die( 'Invalid post ID in location rule.' );
                         }
 
                         $clean_rule['value'] = (string) $value;
@@ -2718,14 +2857,16 @@ class MetaFoundry_Admin {
                     } elseif ( 'page_template' === $param ) {
 
                         if ( 'default' !== $value && ! array_key_exists( $value, wp_get_theme()->get_page_templates() ) ) {
-                            continue;
+                            // continue;
+                            wp_die( 'Invalid page template in location rule.' );
                         }
 
                     } elseif ( 'taxonomy_term' === $param ) {
 
-                        $taxonomy = isset( $raw_rule['taxonomy'] )
-                            ? sanitize_key( $raw_rule['taxonomy'] )
-                            : '';
+                        $taxonomy = isset( $raw_rule['taxonomy'] ) &&
+                            is_string( $raw_rule['taxonomy'] )
+                                ? sanitize_key( $raw_rule['taxonomy'] )
+                                : '';
 
                         $term_id = absint( $value );
 
@@ -2734,7 +2875,8 @@ class MetaFoundry_Admin {
                             ! $term_id ||
                             ! term_exists( $term_id, $taxonomy )
                         ) {
-                            continue;
+                            // continue;
+                            wp_die( 'Invalid taxonomy term in location rule.' );
                         }
 
                         $clean_rule['value']    = (string) $term_id;
@@ -2749,6 +2891,34 @@ class MetaFoundry_Admin {
                 }
             }
         }
+
+        $saved_id = wp_insert_post( $post_data, true );
+
+        if ( is_wp_error( $saved_id ) ) {
+            wp_die( esc_html( $saved_id->get_error_message() ) );
+        }
+
+        // Verify that WordPress saved the field group.
+        $saved_group = get_post( $saved_id );
+
+        if (
+            ! $saved_group ||
+            'metafoundry_group' !== $saved_group->post_type
+        ) {
+            wp_die(
+                'Field group could not be retrieved after saving. Group ID: ' .
+                absint( $saved_id )
+            );
+        }
+
+        update_post_meta(
+            $saved_id,
+            '_metafoundry_fields',
+            $clean_fields
+        );
+
+
+        
 
         // Save the new location rules.
         update_post_meta(
@@ -2784,9 +2954,24 @@ class MetaFoundry_Admin {
         check_admin_referer( 'metafoundry_export_field_groups' );
 
         // Get selected group IDs.
-        $group_ids = isset( $_POST['group_ids'] )
-            ? array_map( 'absint', (array) wp_unslash( $_POST['group_ids'] ) )
+        $raw_group_ids = isset( $_POST['group_ids'] )
+            ? wp_unslash( $_POST['group_ids'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Type and digit validation are applied immediately below before conversion with absint().
             : array();
+
+        if ( ! is_array( $raw_group_ids ) ) {
+            wp_die( 'Invalid field group selection.' );
+        }
+
+        $group_ids = array();
+
+        foreach ( $raw_group_ids as $raw_id ) {
+
+            if ( ! is_scalar( $raw_id ) || ! ctype_digit( (string) $raw_id ) ) {
+                wp_die( 'Invalid field group ID.' );
+            }
+
+            $group_ids[] = absint( $raw_id );
+        }
 
         $group_ids = array_values(
             array_unique(
@@ -2849,14 +3034,19 @@ class MetaFoundry_Admin {
         nocache_headers();
 
         header(
+            'Content-Type: application/json; charset=utf-8'
+        );
+
+        header(
             'Content-Disposition: attachment; filename="' . $filename . '"'
         );
 
-        wp_send_json(
+        echo wp_json_encode(
             $export_data,
-            200,
             JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
         );
+
+        exit;
     }
 
 
@@ -2867,8 +3057,9 @@ class MetaFoundry_Admin {
 
         $this->check_permissions();
 
-        $group_id = isset( $_POST['group_id'] )
-            ? absint( $_POST['group_id'] )
+        $group_id = isset( $_POST['group_id'] ) &&
+            is_scalar( $_POST['group_id'] )
+            ? absint( wp_unslash( $_POST['group_id'] ) )
             : 0;
 
         check_admin_referer( 'metafoundry_delete_field_group_' . $group_id );
