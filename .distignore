@@ -1,0 +1,12 @@
+.git
+.github
+.wordpress-org
+.gitignore
+.distignore
+*.log
+.DS_Store
+Thumbs.db
+node_modules
+tests
+phpunit.xml
+phpunit.xml.dist
